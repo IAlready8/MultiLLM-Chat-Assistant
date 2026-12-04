@@ -19,6 +19,7 @@ const owner = `generation-test-owner-${runId}`
 const outsider = `generation-test-outsider-${runId}`
 const capperId = `generation-test-capper-${runId}`
 const historianId = `generation-test-historian-${runId}`
+const archiveSource = `generation-test-archive-${runId}`
 const password = randomUUID()
 let providerCalls = 0
 const providerPrompts = []
@@ -76,7 +77,7 @@ async function events(response) {
 
 try {
   const hash = await bcrypt.hash(password, 10)
-  for (const id of [owner, outsider, historianId, capperId]) await db.query('INSERT INTO "User" (id, email, name, password) VALUES ($1, $2, $1, $3)', [id, `${id}@example.test`, hash])
+  for (const id of [owner, outsider, historianId, capperId, archiveSource]) await db.query('INSERT INTO "User" (id, email, name, password) VALUES ($1, $2, $1, $3)', [id, `${id}@example.test`, hash])
   await db.query('INSERT INTO "ProviderConfig" (id, provider, "userId", settings, "updatedAt") VALUES ($1, $2, $3, $4, NOW())', [`config-${runId}`, 'ollama', owner, JSON.stringify({ baseUrl: 'http://localhost:11434', models: ['qa-fast'] })])
   await db.query('INSERT INTO "ProviderConfig" (id, provider, "userId", settings, "updatedAt") VALUES ($1, $2, $3, $4, NOW())', [`historian-config-${runId}`, 'ollama', historianId, JSON.stringify({ baseUrl: 'http://localhost:11434', models: ['qa-fast'] })])
   await db.query('INSERT INTO "ProviderConfig" (id, provider, "userId", settings, "updatedAt") VALUES ($1, $2, $3, $4, NOW())', [`capper-config-${runId}`, 'ollama', capperId, JSON.stringify({ baseUrl: 'http://localhost:11434', models: ['qa-fast'] })])
@@ -287,6 +288,34 @@ try {
   assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM "Generation" WHERE "userId" = $1', [outsider])).rows[0].count, 0)
   const quotaAfterRestore = await db.query('SELECT * FROM "LlmQuotaUsage" WHERE "userId" = $1 ORDER BY id', [outsider])
   assert.deepEqual(quotaAfterRestore.rows, quotaBeforeRestore.rows, 'Restore must neither add usage nor change existing accounting')
+  // Round-trip an exported archive beyond both old restore row limits.
+  await db.query(`
+    INSERT INTO "Conversation" (id, title, "userId", "updatedAt")
+    SELECT $1 || '-' || n, 'Archive fixture ' || n, $1, NOW()
+    FROM generate_series(1, 201) AS n
+  `, [archiveSource])
+  await db.query(`
+    INSERT INTO "Message" (id, role, content, "conversationId")
+    SELECT $1 || '-message-' || n, 'assistant',
+      CASE WHEN n = 1 THEN repeat('a', 129000) ELSE 'Archive fixture ' || n END,
+      $1 || '-' || (1 + ((n - 1) % 201))
+    FROM generate_series(1, 2001) AS n
+  `, [archiveSource])
+  const backupClient = await login(archiveSource)
+  const largeExport = await backupClient('/api/account/export', { method: 'POST' })
+  assert.equal(largeExport.status, 200)
+  const largeArchive = await largeExport.json()
+  assert.equal(largeArchive.conversations.length, 201)
+  assert.equal(largeArchive.messages.length, 2001)
+  const largeRestore = await other('/api/account/restore', json(largeArchive))
+  assert.equal(largeRestore.status, 200)
+  assert.deepEqual(await largeRestore.json(), { createdConversations: 201, createdMessages: 2001, skippedConversations: 0 })
+  const copiedArchive = await db.query(`
+    SELECT COUNT(*)::int AS count, MAX(length(m.content))::int AS longest
+    FROM "Message" m JOIN "Conversation" c ON c.id = m."conversationId"
+    WHERE c."userId" = $1 AND c.title LIKE 'Archive fixture %'
+  `, [outsider])
+  assert.deepEqual(copiedArchive.rows[0], { count: 2001, longest: 129000 })
   await db.query('DELETE FROM "User" WHERE id = $1', [outsider])
   assert.equal((await other('/api/conversations')).status, 401, 'A deleted account must not retain access through its session token')
   // Plan usage and the account data export, against real rows.
@@ -333,8 +362,8 @@ try {
 } finally {
   modelApi.closeAllConnections()
   if (modelApi.listening) await new Promise(resolve => modelApi.close(resolve))
-  await db.query('DELETE FROM "User" WHERE id = ANY($1::text[])', [[owner, outsider, historianId, capperId]])
-  await db.query('DELETE FROM "Analytics" WHERE "userId" = ANY($1::text[])', [[owner, outsider, historianId, capperId]])
+  await db.query('DELETE FROM "User" WHERE id = ANY($1::text[])', [[owner, outsider, historianId, capperId, archiveSource]])
+  await db.query('DELETE FROM "Analytics" WHERE "userId" = ANY($1::text[])', [[owner, outsider, historianId, capperId, archiveSource]])
   await db.query('DELETE FROM "VerificationToken" WHERE identifier LIKE $1', ['password-reset:generation-test-%'])
   await db.end()
 }
