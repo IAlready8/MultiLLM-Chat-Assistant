@@ -1,3 +1,4 @@
+import { isDeferredReleasePath, deferredReleaseResponse } from '@/lib/release-scope'
 import { NextResponse } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/api-auth'
 import { jevChoose, getJevApiKey, JevError } from '@/lib/jev'
@@ -46,6 +47,7 @@ function jevErrorResponse(error: JevError) {
 export async function POST(request: Request) {
   const authCheck = await getAuthenticatedUser()
   if (authCheck instanceof NextResponse) return authCheck
+  if (isDeferredReleasePath('/api/jev')) return deferredReleaseResponse()
   const { user } = authCheck
 
   const limit = await checkAndConsume(`jev-judge:${user.id}`, { max: 20, windowMs: 60_000 })

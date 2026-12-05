@@ -1,3 +1,4 @@
+import { ACCOUNT_ARCHIVE_MAX_CONVERSATIONS, ACCOUNT_ARCHIVE_MAX_MESSAGES } from '@/lib/account-archive-limits'
 import prisma from '@/lib/prisma'
 import { LlmRequestError } from '@/lib/llm-request'
 
@@ -12,7 +13,7 @@ export async function exportAccountHistory(userId: string) {
       WHERE c."userId" = ${userId}
     ` as Array<{ messages: string; bytes: string }>
     const conversationsCount = await tx.conversation.count({ where: { userId } })
-    if (conversationsCount > 500 || Number(rows[0]?.messages ?? 0) > 5000 || Number(rows[0]?.bytes ?? 0) > 8 * 1024 * 1024) {
+    if (conversationsCount > ACCOUNT_ARCHIVE_MAX_CONVERSATIONS || Number(rows[0]?.messages ?? 0) > ACCOUNT_ARCHIVE_MAX_MESSAGES || Number(rows[0]?.bytes ?? 0) > 8 * 1024 * 1024) {
       throw new LlmRequestError('This account exceeds the archive limit (500 conversations, 5,000 messages or 8 MiB of text). No partial archive was created.', 413, 'EXPORT_TOO_LARGE')
     }
     const conversations = await tx.conversation.findMany({
