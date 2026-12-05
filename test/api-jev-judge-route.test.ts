@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const releaseScope = vi.hoisted(() => ({ deferred: false }))
+vi.mock('@/lib/release-scope', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/release-scope')>()),
+  isDeferredReleasePath: () => releaseScope.deferred,
+}))
 import { NextResponse } from 'next/server'
 
 const mocks = vi.hoisted(() => ({
@@ -51,6 +57,7 @@ describe('POST /api/jev/judge', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    releaseScope.deferred = false
     delete process.env.JEV_API_KEY
     mocks.auth.mockResolvedValue({ user: { id: 'user-1' } })
     mocks.limit.mockResolvedValue({ allowed: true })
@@ -76,6 +83,17 @@ describe('POST /api/jev/judge', () => {
 
     expect(response.status).toBe(401)
     expect(mocks.limit).not.toHaveBeenCalled()
+  })
+
+  it('returns 404 FEATURE_UNAVAILABLE while Jev is deferred from the release', async () => {
+    releaseScope.deferred = true
+
+    const response = await POST(jsonRequest(validBody))
+
+    expect(response.status).toBe(404)
+    await expect(response.json()).resolves.toMatchObject({ code: 'FEATURE_UNAVAILABLE' })
+    expect(mocks.limit).not.toHaveBeenCalled()
+    expect(mocks.choose).not.toHaveBeenCalled()
   })
 
   it('rate limits per user before reading the body', async () => {
