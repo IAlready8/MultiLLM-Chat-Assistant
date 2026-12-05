@@ -1,35 +1,36 @@
 # Release Status
 
-## Current State (refreshed 2026-10-31)
+## Current State (refreshed 2026-12-05)
 
 Sources: `git fetch origin main`, GitHub deployments and check-runs APIs. Every line
 below is labelled. Nothing here is carried forward from an earlier status without
-being re-checked.
+being re-checked, except where a line says when it was last checked.
 
-### Verified on 2026-10-31
-- Baseline branch `main`, head `5dd6b240c15412256f67b4208d0c3bb2556ed3af`
-  (merge of PR #197).
-- Latest GitHub `Production` deployment record: `5dd6b24`, created
-  2026-10-28T11:55:11Z, status `success`.
-- CI on `5dd6b24`: Quality Checks, Coverage, Security Audit, Smoke Tests (postgres),
-  Smoke Tests (redis): all `success`.
-- `package.json` version: `0.2.0-private-pilot.3`.
-- Latest migration in the repository: `20261020180000_add_user_roles` (adds
-  `User.role`). The code on `main` reads `User.role` and `User.passwordVersion`
-  on every authenticated request.
+### Verified on 2026-12-05
+- Baseline branch `main`, head `7a66acd48720c5a9b2aaef6c71af66a65a4824d0`
+  (merge of PR #233, 2026-12-04).
+- Latest GitHub `Production` deployment record: `7a66acd`, created
+  2026-12-05T01:47:52Z, status `success`.
+- CI on `7a66acd`: Quality Checks, Coverage, Security Audit, Smoke Tests (postgres),
+  Smoke Tests (redis), CodeQL (javascript-typescript), CodeQL (python): all `success`.
+- `package.json` version: `0.2.0`.
+- Latest migration in the repository: `20261104180000_account_deletion`.
+
+### Last verified 2026-11-01 (not re-checked on 2026-12-05)
+- Production `/api/health` on release `3c4e3b5` reported `status: healthy` and
+  `checks.database.schema: current`, so the `User.role` and
+  `User.passwordVersion` columns existed in production then.
 
 ### Not verified
-- Whether production Neon (`multi-llm-prod`, branch `main`) has the
-  `20261014133000_password_version` and `20261020180000_add_user_roles`
-  migrations applied. No production database access was used. Check with
-  `npx prisma migrate status` against production, or with the
-  `checks.database.schema` field of `/api/health` once that change is deployed.
-- Live `/api/health` response of the current production deployment.
+- Live `/api/health` response of the current production deployment (`7a66acd`).
+- Whether production Neon (`multi-llm-prod`, branch `main`) has
+  `20261104180000_account_deletion` applied. The health schema probe only checks
+  `User.role` and `User.passwordVersion`. Check with `npx prisma migrate status`
+  against production.
 - Live behaviour of Jev judging against the TypeSafe API (no key used).
 
 ### Blockers
-- None known for the code on `main`. The production schema question above is
-  open until checked.
+- None known for the code on `main`.
 
 ### Historical baseline (2026-03 to 2026-05, not re-verified)
 - Earlier baseline head `57fa76861a7790f399586c27d297a0cb7e36951a`, hardening PR

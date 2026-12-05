@@ -4,7 +4,7 @@ Continuation from PR #161 head `fad787e`. The earlier worktree's Git metadata wa
 
 ## Implemented archive restore
 
-Settings can decrypt an existing conversation archive locally and explicitly restore its conversations into the current authenticated account. The API accepts at most 3 MiB of JSON, 200 conversations and 2,000 messages. Strict schemas reject unknown ownership/billing fields, invalid states, duplicate IDs and orphan messages before writes.
+Settings can decrypt an existing conversation archive locally and explicitly restore its conversations into the current authenticated account. The original API accepted at most 3 MiB of JSON, 200 conversations and 2,000 messages. The row caps now match export (500 conversations and 5,000 messages); the 3 MiB upload cap is unchanged. Larger exports remain readable as JSON but still need a bounded multi-request restore protocol. Strict schemas reject unknown ownership/billing fields, invalid states, duplicate IDs and orphan messages before writes.
 
 The server derives new conversation/message identities scoped to the current user and archive contents. A PostgreSQL transaction and account advisory lock serialize concurrent restores. Repeating the same archive skips previously restored copies, including edited copies; original conversations are never overwritten. A deleted restored copy can be restored again. Importing a changed archive creates separate copies.
 

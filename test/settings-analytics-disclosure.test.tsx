@@ -5,8 +5,9 @@ import userEvent from '@testing-library/user-event'
 vi.mock('@/components/account-profile-form', () => ({ AccountProfileForm: () => null }))
 vi.mock('@/components/change-password-form', () => ({ ChangePasswordForm: () => null }))
 vi.mock('@/components/account-history-export', () => ({ AccountHistoryExport: () => null }))
+vi.mock('@/components/account-deletion-panel', () => ({ AccountDeletionPanel: () => null }))
+vi.mock('@/components/account-data-download', () => ({ AccountDataDownload: () => null }))
 vi.mock('@/components/api-key-form', () => ({ default: () => null }))
-vi.mock('@/components/jev-settings-form', () => ({ JevSettingsForm: () => null }))
 vi.mock('@/components/export-import-dialog', () => ({ ExportImportDialog: () => null }))
 
 import SettingsPage from '@/app/settings/page'

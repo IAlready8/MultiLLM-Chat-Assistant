@@ -4,7 +4,8 @@ import { apiReadCacheKey, invalidateApiReadCache } from '@/lib/api-read-cache'
 import { checkAndConsume } from '@/lib/rate-limit'
 import { llmErrorResponse } from '@/lib/llm-runtime'
 import { LlmRequestError, readBoundedJson } from '@/lib/llm-request'
-import { ACCOUNT_RESTORE_MAX_BYTES, restoreAccountHistory } from '@/services/account-restore-service'
+import { ACCOUNT_RESTORE_MAX_BYTES } from '@/lib/account-archive-limits'
+import { restoreAccountHistory } from '@/services/account-restore-service'
 
 export const maxDuration = 30
 export async function POST(request: Request) {
