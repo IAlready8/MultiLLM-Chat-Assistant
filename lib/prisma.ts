@@ -43,6 +43,7 @@ const createStubDelegate = <T>(label: string): PrismaModelDelegate<T> => {
     findUnique: error,
     count: error,
     create: error,
+    createMany: error,
     update: error,
     delete: error,
     deleteMany: async () => ({ count: 0 }),

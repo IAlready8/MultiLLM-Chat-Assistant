@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ACCOUNT_RESTORE_MAX_BYTES } from '@/lib/account-archive-limits'
 import { decrypt, encrypt } from '@/lib/crypto'
 import { readBoundedText } from '@/lib/llm-request'
 import { Button } from '@/components/ui/button'
@@ -69,14 +70,14 @@ export function AccountHistoryExport() {
           } catch { setError('Unable to open archive. Check its format, size and password.') }
           finally { setBusy(false) }
         }}>Open archive as JSON</Button>
-      <p className="text-sm text-muted-foreground">Restore supports archives up to 3 MiB of decrypted JSON, 200 conversations and 2,000 messages. Repeating the same restore skips existing copies. Interrupted responses stay interrupted.</p>
+      <p className="text-sm text-muted-foreground">Restore supports archives up to 3 MiB of decrypted JSON, 500 conversations and 5,000 messages. Larger backups can still be opened as JSON. Repeating the same restore skips existing copies. Interrupted responses stay interrupted.</p>
       <Button type="button" disabled={busy || !file || !password} onClick={async () => {
         if (!file || busy) return
         setBusy(true); setError(null); setComplete(false); setRestored(null)
         try {
           if (file.size > 24 * 1024 * 1024) throw new Error('Archive file exceeds 24 MiB.')
           const content = await decrypt(await file.text(), password)
-          if (new Blob([content]).size > 3 * 1024 * 1024) throw new Error('Restore supports up to 3 MiB of decrypted JSON.')
+          if (new Blob([content]).size > ACCOUNT_RESTORE_MAX_BYTES) throw new Error('This archive exceeds the 3 MiB restore limit. Use Open archive as JSON to read it.')
           const response = await fetch('/api/account/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: content })
           const result = await response.json()
           if (!response.ok) throw new Error(result.error || 'Unable to restore archive.')

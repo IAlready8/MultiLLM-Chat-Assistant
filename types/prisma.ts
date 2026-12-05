@@ -95,6 +95,7 @@ export type PrismaModelDelegate<T> = {
   findUnique: (...args: any[]) => Promise<T | null>
   count: (...args: any[]) => Promise<number>
   create: (...args: any[]) => Promise<T>
+  createMany: (args: { data: T[] }) => Promise<{ count: number }>
   update: (...args: any[]) => Promise<T>
   delete: (...args: any[]) => Promise<T>
   deleteMany: (...args: any[]) => Promise<{ count: number }>
