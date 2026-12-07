@@ -1,3 +1,5 @@
+import { logger } from '@/lib/logger'
+import { pruneExpiredArchiveUploads } from '@/services/archive-restore-upload-service'
 import { recoverAccountDeletions } from '@/services/account-deletion-service'
 import { timingSafeEqual } from 'node:crypto'
 import { reconcileExpiredGenerations } from '@/services/generation-service'
@@ -13,6 +15,20 @@ export async function GET(request: Request) {
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  // Run retention even if a later recovery step fails, without exposing upload data.
+  let archiveUploadsPurged: number | null = null
+  let archiveCleanupFailed = false
+  try {
+    archiveUploadsPurged = await pruneExpiredArchiveUploads()
+    if (archiveUploadsPurged !== null) {
+      logger.info('archive_upload_retention_completed', {
+        route: '/api/cron/generations', purged: archiveUploadsPurged,
+      })
+    }
+  } catch {
+    archiveCleanupFailed = true
+    logger.error('archive_upload_retention_failed', { route: '/api/cron/generations' })
+  }
   try {
     const deletion = await recoverAccountDeletions()
     const started = Date.now()
@@ -24,7 +40,11 @@ export async function GET(request: Request) {
       batchFull = result.batchFull
     } while (batchFull && Date.now() - started < 15_000)
     if (process.env.RATE_LIMIT_BACKEND === 'postgres') await prunePostgresLimits()
-    return Response.json({ recovered, more: batchFull, deletion }, { headers: { 'Cache-Control': 'no-store' } })
+    return Response.json({
+      recovered, more: batchFull, deletion,
+      ...(archiveUploadsPurged === null ? {} : { archiveUploadsPurged }),
+      ...(archiveCleanupFailed ? { archiveCleanupFailed: true } : {}),
+    }, { status: archiveCleanupFailed ? 503 : 200, headers: { 'Cache-Control': 'no-store' } })
   } catch {
     console.error('Generation reconciliation failed')
     return Response.json({ error: 'Recovery failed; retry the scheduled job' }, { status: 503 })

@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { ACCOUNT_RESTORE_MAX_BYTES } from '@/lib/account-archive-limits'
+import { useEffect, useState } from 'react'
+import { ARCHIVE_RESTORE_STAGE_ORIGIN } from '@/lib/archive-restore-stage'
+import { restoreConversationArchive } from '@/lib/restore-conversation-archive'
 import { decrypt, encrypt } from '@/lib/crypto'
 import { readBoundedText } from '@/lib/llm-request'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,12 @@ export function AccountHistoryExport() {
   const [error, setError] = useState<string | null>(null)
   const [complete, setComplete] = useState(false)
   const [restored, setRestored] = useState<string | null>(null)
+  const [restoreProgress, setRestoreProgress] = useState<string | null>(null)
   const [file, setFile] = useState<File | null>(null)
+  const [largeRestore, setLargeRestore] = useState(process.env.NODE_ENV !== 'production')
+  useEffect(() => {
+    if (window.location.origin === ARCHIVE_RESTORE_STAGE_ORIGIN) setLargeRestore(true)
+  }, [])
   return <form className="space-y-3" onSubmit={async event => {
     event.preventDefault()
     if (busy || password.length < 12) return
@@ -44,6 +50,7 @@ export function AccountHistoryExport() {
       onChange={event => setPassword(event.target.value)} />
     <p className="text-sm text-muted-foreground">Download your server conversations and messages in a password-encrypted archive. Keep the password to read the file. Provider keys and billing records are excluded. Restoring creates separate copies and never overwrites existing conversations.</p>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {restoreProgress && <p role="status" className="text-sm">{restoreProgress}</p>}
     {restored && <p role="status" className="text-sm">{restored}</p>}
     {complete && <p role="status" className="text-sm">Archive prepared. Check your browser downloads.</p>}
     <Button type="submit" disabled={busy || password.length < 12}>{busy ? 'Preparing archive…' : 'Download conversation archive'}</Button>
@@ -70,21 +77,22 @@ export function AccountHistoryExport() {
           } catch { setError('Unable to open archive. Check its format, size and password.') }
           finally { setBusy(false) }
         }}>Open archive as JSON</Button>
-      <p className="text-sm text-muted-foreground">Restore supports archives up to 3 MiB of decrypted JSON, 500 conversations and 5,000 messages. Larger backups can still be opened as JSON. Repeating the same restore skips existing copies. Interrupted responses stay interrupted.</p>
+      <p className="text-sm text-muted-foreground">{!largeRestore
+        ? 'Restore supports up to 3 MiB of decrypted JSON, 500 conversations and 5,000 messages. Larger backups can still be opened as JSON.'
+        : 'Restore supports up to 16 MiB of decrypted JSON, 500 conversations and 5,000 messages. Keep this tab open during a large restore.'} Repeating the same restore skips existing copies. Interrupted responses stay interrupted.</p>
       <Button type="button" disabled={busy || !file || !password} onClick={async () => {
         if (!file || busy) return
         setBusy(true); setError(null); setComplete(false); setRestored(null)
         try {
           if (file.size > 24 * 1024 * 1024) throw new Error('Archive file exceeds 24 MiB.')
           const content = await decrypt(await file.text(), password)
-          if (new Blob([content]).size > ACCOUNT_RESTORE_MAX_BYTES) throw new Error('This archive exceeds the 3 MiB restore limit. Use Open archive as JSON to read it.')
-          const response = await fetch('/api/account/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: content })
-          const result = await response.json()
-          if (!response.ok) throw new Error(result.error || 'Unable to restore archive.')
+          const result = await restoreConversationArchive(content, (sent, count) => {
+            setRestoreProgress(sent === count ? 'Restoring your conversations…' : `Uploading encrypted archive: ${sent} of ${count} parts`)
+          })
           setRestored(`Restored ${result.createdConversations} conversations and ${result.createdMessages} messages. Skipped ${result.skippedConversations} existing copies.`)
           setPassword('')
         } catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to restore archive.') }
-        finally { setBusy(false) }
+        finally { setBusy(false); setRestoreProgress(null) }
       }}>Restore into my account</Button>
     </div>
   </form>
