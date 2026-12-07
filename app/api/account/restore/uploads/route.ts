@@ -1,10 +1,19 @@
 import { z } from 'zod'
-import { withArchiveUploadUser } from '@/lib/archive-restore-upload-request'
+import { archiveUploadResponseHeaders, isArchiveUploadAvailable, withArchiveUploadUser } from '@/lib/archive-restore-upload-request'
+import { ARCHIVE_TRANSFER_MAX_BYTES } from '@/lib/archive-restore-transfer'
 import { LlmRequestError, readBoundedJson } from '@/lib/llm-request'
 import { startArchiveUpload } from '@/services/archive-restore-upload-service'
 
 export const maxDuration = 30
 const inputSchema = z.object({ totalBytes: z.number().int().positive() }).strict()
+
+// Capability only: no session or database access and never cached across deploys.
+export function GET(request: Request) {
+  const headers = archiveUploadResponseHeaders
+  return isArchiveUploadAvailable(request.url)
+    ? Response.json({ maxBytes: ARCHIVE_TRANSFER_MAX_BYTES }, { headers })
+    : Response.json({ error: 'Not found' }, { status: 404, headers })
+}
 
 export async function POST(request: Request) {
   return withArchiveUploadUser(request, 'start', async userId => {
