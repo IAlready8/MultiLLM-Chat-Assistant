@@ -220,6 +220,37 @@ describe.runIf(enabled)('native PostgreSQL large archive upload prototype', () =
   }, 15_000)
 
 
+  it.runIf(Boolean(integrationBase && process.env.CRON_SECRET))('removes expired ciphertext through maintenance without a new upload', async () => {
+    const origin = new URL(integrationBase!)
+    expect(['127.0.0.1', 'localhost']).toContain(origin.hostname)
+    expect(origin.protocol).toBe('http:')
+    const { startArchiveUpload, putArchiveUploadPart } = await import('@/services/archive-restore-upload-service')
+    const owners = ['qa-expired-cleanup-' + randomUUID(), 'qa-active-cleanup-' + randomUUID()]
+    try {
+      for (const id of owners) await db.query('INSERT INTO "User" (id,email) VALUES ($1,$2)', [id, id + '@example.test'])
+      const [expired, active] = await Promise.all(owners.map(id => startArchiveUpload(id, 4_000_000)))
+      const sample = new Uint8Array(ARCHIVE_TRANSFER_CHUNK_BYTES + 28)
+      sample[0] = 88
+      await putArchiveUploadPart(owners[0], expired.uploadId, 0, sample)
+      await putArchiveUploadPart(owners[1], active.uploadId, 0, sample)
+      await db.query(`UPDATE "ArchiveRestoreUpload" SET "expiresAt"=clock_timestamp()-interval '1 second' WHERE id=$1`, [expired.uploadId])
+
+      const path = new URL('/api/cron/generations', origin)
+      expect((await fetch(path)).status).toBe(401)
+      expect((await db.query('SELECT id FROM "ArchiveRestoreUpload" WHERE id=$1', [expired.uploadId])).rowCount).toBe(1)
+      const result = await fetch(path, { headers: { authorization: 'Bearer ' + process.env.CRON_SECRET }, signal: AbortSignal.timeout(20_000) })
+      expect(result.status).toBe(200)
+      expect((await result.json()).archiveUploadsPurged).toBeGreaterThanOrEqual(1)
+      expect((await db.query('SELECT id FROM "ArchiveRestoreUpload" WHERE id=$1', [expired.uploadId])).rowCount).toBe(0)
+      expect((await db.query('SELECT 1 FROM "ArchiveRestorePart" WHERE "uploadId"=$1', [expired.uploadId])).rowCount).toBe(0)
+      expect((await db.query('SELECT get_byte(bytes,0)::int AS first FROM "ArchiveRestorePart" WHERE "uploadId"=$1', [active.uploadId])).rows)
+        .toEqual([{ first: 88 }])
+    } finally {
+      await db.query('DELETE FROM "User" WHERE id = ANY($1::text[])', [owners])
+    }
+  }, 30_000)
+
+
   it('refuses expired or deletion-pending accounts and releases cancelled storage', async () => {
     const service = await import('@/services/archive-restore-upload-service')
     const start = () => service.startArchiveUpload(otherFixture, 4_000_000)

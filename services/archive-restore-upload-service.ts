@@ -51,6 +51,33 @@ async function getUpload(tx: PrismaClient, userId: string, id: string) {
   return upload
 }
 
+// At most one capacity-sized batch; SKIP LOCKED leaves a concurrent finalize alone.
+async function pruneArchiveUploadRows(tx: PrismaClient): Promise<number> {
+  const [result] = await tx.$queryRaw`
+    WITH expired AS (
+      SELECT id FROM "ArchiveRestoreUpload" WHERE "expiresAt" <= clock_timestamp()
+      ORDER BY "expiresAt" LIMIT 32 FOR UPDATE SKIP LOCKED
+    ), removed AS (
+      DELETE FROM "ArchiveRestoreUpload" WHERE id IN (SELECT id FROM expired) RETURNING id
+    )
+    SELECT count(*)::int AS count FROM removed
+  ` as Array<{ count: number }>
+  return result.count
+}
+
+export async function pruneExpiredArchiveUploads(): Promise<number | null> {
+  return prisma.$transaction(async tx => {
+    // Cleanly support installations that have not yet applied the additive schema.
+    const [schema] = await tx.$queryRaw`
+      SELECT to_regclass('public."ArchiveRestoreUpload"') IS NOT NULL AS uploads,
+             to_regclass('public."ArchiveRestorePart"') IS NOT NULL AS parts
+    ` as Array<{ uploads: boolean; parts: boolean }>
+    if (!schema.uploads && !schema.parts) return null
+    if (!schema.uploads || !schema.parts) throw new Error('Incomplete archive upload schema')
+    return pruneArchiveUploadRows(tx)
+  }, { timeout: 5000 })
+}
+
 export async function startArchiveUpload(userId: string, totalBytes: number) {
   if (!Number.isSafeInteger(totalBytes) || totalBytes <= ACCOUNT_RESTORE_MAX_BYTES ||
       totalBytes > ARCHIVE_TRANSFER_MAX_BYTES) {
@@ -61,14 +88,8 @@ export async function startArchiveUpload(userId: string, totalBytes: number) {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('archive-upload-capacity:v1', 0))`
     await lockActiveOwner(tx, userId)
 
-    // Keep expired ciphertext bounded, even without a background worker.
-    await tx.$queryRaw`
-      WITH expired AS (
-        SELECT id FROM "ArchiveRestoreUpload" WHERE "expiresAt" <= clock_timestamp()
-        ORDER BY "expiresAt" LIMIT 32 FOR UPDATE SKIP LOCKED
-      )
-      DELETE FROM "ArchiveRestoreUpload" WHERE id IN (SELECT id FROM expired) RETURNING id
-    `
+    // Opportunistic cleanup is a backstop to the scheduled cleanup.
+    await pruneArchiveUploadRows(tx)
     await tx.$queryRaw`
       DELETE FROM "ArchiveRestoreUpload"
       WHERE "userId" = ${userId} AND (receipt IS NOT NULL OR "expiresAt" <= clock_timestamp())
