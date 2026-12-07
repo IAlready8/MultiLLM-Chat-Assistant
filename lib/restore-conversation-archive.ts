@@ -1,4 +1,3 @@
-import { ARCHIVE_RESTORE_STAGE_ORIGIN } from '@/lib/archive-restore-stage'
 import { ACCOUNT_RESTORE_MAX_BYTES } from '@/lib/account-archive-limits'
 import {
   ARCHIVE_TRANSFER_CHUNK_BYTES, ARCHIVE_TRANSFER_MAX_BYTES, generateArchiveTransferKey,
@@ -56,6 +55,7 @@ async function idempotentRequest(path: string, input: RequestInit) {
 export async function restoreConversationArchive(
   content: string,
   onProgress?: (completedParts: number, count: number) => void,
+  largeRestore = process.env.NODE_ENV !== 'production',
 ): Promise<RestoreResult> {
   const bytes = new TextEncoder().encode(content)
   if (bytes.byteLength > ARCHIVE_TRANSFER_MAX_BYTES) {
@@ -65,8 +65,7 @@ export async function restoreConversationArchive(
     return resultFrom(await readResponse(await fetch('/api/account/restore', json('POST', content))))
   }
 
-  if (process.env.NODE_ENV === 'production' &&
-      (typeof window === 'undefined' || window.location.origin !== ARCHIVE_RESTORE_STAGE_ORIGIN)) {
+  if (!largeRestore) {
     throw new Error('This archive exceeds the 3 MiB restore limit. Use Open archive as JSON to read it.')
   }
 
