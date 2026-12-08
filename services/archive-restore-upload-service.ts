@@ -5,6 +5,7 @@ import {
   getArchiveTransferChunkLength, importArchiveTransferKey,
 } from '@/lib/archive-restore-transfer'
 import { ACCOUNT_RESTORE_MAX_BYTES } from '@/lib/account-archive-limits'
+import { DATABASE_CONNECT_TIMEOUT_MS } from '@/lib/database-url'
 import { LlmRequestError } from '@/lib/llm-request'
 import prisma from '@/lib/prisma'
 import { prepareAccountHistoryRestore } from '@/services/account-restore-service'
@@ -75,7 +76,12 @@ export async function pruneExpiredArchiveUploads(): Promise<number | null> {
     if (!schema.uploads && !schema.parts) return null
     if (!schema.uploads || !schema.parts) throw new Error('Incomplete archive upload schema')
     return pruneArchiveUploadRows(tx)
-  }, { timeout: 5000 })
+  }, {
+    // The nightly scheduler may be the first connection to a suspended compute.
+    // Match the pool's startup budget, without extending the bounded work itself.
+    maxWait: DATABASE_CONNECT_TIMEOUT_MS + 2000,
+    timeout: 5000,
+  })
 }
 
 export async function startArchiveUpload(userId: string, totalBytes: number) {
