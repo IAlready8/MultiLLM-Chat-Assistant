@@ -25,9 +25,12 @@ export async function GET(request: Request) {
         route: '/api/cron/generations', purged: archiveUploadsPurged,
       })
     }
-  } catch {
+  } catch (error) {
     archiveCleanupFailed = true
-    logger.error('archive_upload_retention_failed', { route: '/api/cron/generations' })
+    // Log only an allowlisted class of driver code, never raw error details.
+    const code = error instanceof Error && 'code' in error && typeof error.code === 'string' && /^P[0-9]{4}$/.test(error.code)
+      ? error.code : 'unknown'
+    logger.error('archive_upload_retention_failed', { route: '/api/cron/generations', code })
   }
   try {
     const deletion = await recoverAccountDeletions()
