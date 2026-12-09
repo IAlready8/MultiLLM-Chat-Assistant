@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { ARCHIVE_RESTORE_STAGE_ORIGIN } from '@/lib/archive-restore-stage'
+import { ARCHIVE_RESTORE_PRODUCTION_ORIGIN, ARCHIVE_RESTORE_STAGE_ORIGIN } from '@/lib/archive-restore-stage'
 import { getDatabaseUrl } from '@/lib/database-url'
 import { ARCHIVE_TRANSFER_CHUNK_BYTES, ARCHIVE_TRANSFER_PART_OVERHEAD_BYTES } from '@/lib/archive-restore-transfer'
 import { getAuthenticatedUser } from '@/lib/api-auth'
@@ -10,12 +10,20 @@ export const archiveUploadResponseHeaders = { 'Cache-Control': 'private, no-stor
 
 export function isArchiveUploadAvailable(requestUrl: string): boolean {
   if (process.env.NODE_ENV !== 'production') return true
-  if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'release/v1-reconcile-20261117') {
-    return false
-  }
   try {
+    const origin = new URL(requestUrl).origin
     const db = new URL(getDatabaseUrl() ?? '')
-    return new URL(requestUrl).origin === ARCHIVE_RESTORE_STAGE_ORIGIN &&
+    if (process.env.VERCEL_ENV === 'production') {
+      return process.env.ARCHIVE_RESTORE_ENABLED === 'true' &&
+        process.env.VERCEL_GIT_COMMIT_REF === 'main' &&
+        origin === ARCHIVE_RESTORE_PRODUCTION_ORIGIN &&
+        ['ep-wild-morning-aizgqp89.c-4.us-east-1.aws.neon.tech',
+          'ep-wild-morning-aizgqp89-pooler.c-4.us-east-1.aws.neon.tech'].includes(db.hostname) &&
+        db.pathname === '/neondb' && db.username === 'neondb_owner'
+    }
+    return process.env.VERCEL_ENV === 'preview' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'release/v1-reconcile-20261117' &&
+      origin === ARCHIVE_RESTORE_STAGE_ORIGIN &&
       new URL(process.env.NEXTAUTH_URL ?? '').origin === ARCHIVE_RESTORE_STAGE_ORIGIN &&
       ['ep-spring-wind-ai8vzldv.c-4.us-east-1.aws.neon.tech',
         'ep-spring-wind-ai8vzldv-pooler.c-4.us-east-1.aws.neon.tech'].includes(db.hostname) &&

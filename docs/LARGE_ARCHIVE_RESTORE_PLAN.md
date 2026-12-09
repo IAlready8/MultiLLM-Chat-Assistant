@@ -38,3 +38,23 @@ The existing one-request restore stays in place for archives up to 3 MiB. Format
 - Expired uploads are inaccessible immediately. Physical deletion happens on the next successful maintenance run or when a new upload starts, whichever comes first. Do not present the 20-minute access expiry as a guarantee of 20-minute physical deletion.
 - Vercel's project cron executes only against its current production deployment, not the isolated Preview. The production schedule must be shown to run successfully before enabling the large-restore feature for production users. A successful local maintenance request is not evidence of hosted scheduled execution.
   [Vercel cron operations](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
+
+## Production rollout (uploads off by default)
+
+- The production capability and upload operations require the server-only
+  `ARCHIVE_RESTORE_ENABLED=true` flag on the intended production origin,
+  main deployment, and verified production database. This is separate
+  from the existing preview authorization. No flag is set by this change.
+- `scripts/sql/archive-restore-storage.sql` is the reviewed operator
+  migration, not part of Vercel build or automatic Prisma migration.
+  Use the confirmed production branch and role; first obtain a fresh
+  recovery point with a validated restore path. Apply atomically with
+  bounded timeouts, then verify the two tables, relationships, expiry
+  index, and privileges with uploads still disabled.
+- Verify the real production maintenance invocation and its aggregate
+  archive cleanup log before enabling the flag. A 200 from legacy
+  maintenance alone is not proof of a working archive purge.
+- Settings probes the same no-store capability route used by the server
+  guard. Missing, disabled, unexpected or unavailable responses leave
+  Settings at the original 3 MiB limit. If rollback is needed, keep
+  cleanup available; do not drop the tables while staged data may remain.

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ARCHIVE_RESTORE_STAGE_ORIGIN } from '@/lib/archive-restore-stage'
+import { ARCHIVE_RESTORE_PRODUCTION_ORIGIN, ARCHIVE_RESTORE_STAGE_ORIGIN } from '@/lib/archive-restore-stage'
+import { ARCHIVE_TRANSFER_MAX_BYTES } from '@/lib/archive-restore-transfer'
 import { restoreConversationArchive } from '@/lib/restore-conversation-archive'
 import { decrypt, encrypt } from '@/lib/crypto'
 import { readBoundedText } from '@/lib/llm-request'
@@ -19,7 +20,14 @@ export function AccountHistoryExport() {
   const [file, setFile] = useState<File | null>(null)
   const [largeRestore, setLargeRestore] = useState(process.env.NODE_ENV !== 'production')
   useEffect(() => {
-    if (window.location.origin === ARCHIVE_RESTORE_STAGE_ORIGIN) setLargeRestore(true)
+    if (process.env.NODE_ENV !== 'production' ||
+        ![ARCHIVE_RESTORE_STAGE_ORIGIN, ARCHIVE_RESTORE_PRODUCTION_ORIGIN].includes(window.location.origin)) return
+    const controller = new AbortController()
+    void fetch('/api/account/restore/uploads', { cache: 'no-store', signal: controller.signal })
+      .then(async response => response.ok && (await response.json()).maxBytes === ARCHIVE_TRANSFER_MAX_BYTES)
+      .then(available => { if (!controller.signal.aborted) setLargeRestore(available) })
+      .catch(() => undefined)
+    return () => controller.abort()
   }, [])
   return <form className="space-y-3" onSubmit={async event => {
     event.preventDefault()
@@ -88,7 +96,7 @@ export function AccountHistoryExport() {
           const content = await decrypt(await file.text(), password)
           const result = await restoreConversationArchive(content, (sent, count) => {
             setRestoreProgress(sent === count ? 'Restoring your conversations…' : `Uploading encrypted archive: ${sent} of ${count} parts`)
-          })
+          }, largeRestore)
           setRestored(`Restored ${result.createdConversations} conversations and ${result.createdMessages} messages. Skipped ${result.skippedConversations} existing copies.`)
           setPassword('')
         } catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to restore archive.') }
