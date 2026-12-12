@@ -1,3 +1,4 @@
+import { getLegalDetails, hasNamedLegalOperator } from '@/lib/legal'
 import { RELEASE_OFFER } from '@/lib/release-offer'
 
 /**
@@ -21,8 +22,6 @@ type Env = Record<string, string | undefined>
 
 const has = (value: string | undefined): boolean => Boolean(value?.trim())
 
-const EMAIL_PATTERN = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/
-
 type Limits = { FREE: number | null; PRO: number | null; ENTERPRISE: number | null }
 
 const parseLimits = (raw: string): Limits | null => {
@@ -41,7 +40,8 @@ const parseLimits = (raw: string): Limits | null => {
   }
 }
 
-export const getLaunchReadiness = (env: Env = process.env): LaunchReadiness => {
+export const getLaunchReadiness = (configuration?: Env): LaunchReadiness => {
+  const env = configuration ?? process.env
   const findings: LaunchFinding[] = []
 
   const checkoutEnabled =
@@ -91,8 +91,8 @@ export const getLaunchReadiness = (env: Env = process.env): LaunchReadiness => {
     })
   }
 
-  const supportEmail = env.SUPPORT_EMAIL?.trim()
-  if (!supportEmail || !EMAIL_PATTERN.test(supportEmail)) {
+  const legal = getLegalDetails(configuration)
+  if (!legal.contactEmail) {
     findings.push({
       id: 'no-contact-address',
       severity: 'warning',
@@ -101,12 +101,18 @@ export const getLaunchReadiness = (env: Env = process.env): LaunchReadiness => {
     })
   }
 
-  if (!has(env.LEGAL_ENTITY_NAME)) {
+  if (!legal.operatorName) {
     findings.push({
       id: 'no-operator-name',
       severity: 'warning',
       message:
         'LEGAL_ENTITY_NAME is not set. The Terms and Privacy pages do not name who operates the service.',
+    })
+  } else if (!hasNamedLegalOperator(legal)) {
+    findings.push({
+      id: 'operator-name-is-product-name',
+      severity: 'warning',
+      message: 'LEGAL_ENTITY_NAME matches the product name. Set the legal person or organization that operates the service before opening paid signups.',
     })
   }
 
