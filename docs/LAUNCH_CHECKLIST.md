@@ -1,7 +1,8 @@
 # Launch Checklist
 
 The ordered operator steps to open this deployment to the public with paid
-plans. Use this together with docs/releases/2026-11-17-reconciliation.md and the finite G01–G14 release gates. Admin readiness is a configuration check, not end-to-end release proof.
+plans. Start with the [current V1 launch gates](releases/V1_LAUNCH_GATES.md).
+Admin readiness is a configuration check, not end-to-end release proof.
 After each step, `/admin/status` shows what is still missing under
 Launch Readiness.
 
@@ -59,7 +60,8 @@ In this order:
 3. Create a webhook endpoint at `<NEXTAUTH_URL>/api/webhooks/stripe` for
    `checkout.session.completed`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`,
-   `invoice.paid` and `invoice.payment_failed`, and set
+   `invoice.paid`, `invoice.payment_failed`, and the compatibility event
+   `invoice.payment_succeeded`, and set
    `STRIPE_WEBHOOK_SECRET` to its signing secret. All three Stripe variables must be set together or the
    app refuses to start in production.
 4. Enable the Customer Portal in Stripe (cancel subscription and update

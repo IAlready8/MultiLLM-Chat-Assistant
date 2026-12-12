@@ -68,6 +68,15 @@ describe('getLaunchReadiness', () => {
     expect(ids({ ...ready, GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined, GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'secret' })).toEqual([])
   })
 
+  it.each([
+    { LEGAL_ENTITY_NAME: 'ManyOne' },
+    { LEGAL_ENTITY_NAME: '  Example Workspace  ', NEXT_PUBLIC_APP_NAME: 'Example Workspace' },
+  ])('warns when the operator is only the product label: %j', (names) => {
+    const result = getLaunchReadiness({ ...ready, ...names })
+    expect(result.status).toBe('warning')
+    expect(result.findings.map((finding) => finding.id)).toEqual(['operator-name-is-product-name'])
+  })
+
   it('never includes a configured secret value in a finding', () => {
     const text = JSON.stringify(getLaunchReadiness({ ...ready, STRIPE_WEBHOOK_SECRET: '', LLM_MONTHLY_REQUEST_LIMITS: 'sk_test_value' }))
     expect(text).not.toContain('sk_test_value')
