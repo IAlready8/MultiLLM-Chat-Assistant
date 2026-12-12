@@ -5,7 +5,14 @@ const mocks = vi.hoisted(() => ({ page: vi.fn(), messages: vi.fn() }))
 vi.mock('@/lib/api-client', () => ({ apiClient: { getConversationPage: mocks.page, getConversationMessages: mocks.messages } }))
 import ComparisonPage from '@/app/comparison/page'
 
-const sample = (content: string) => ({ messages: [
+type SampleMessage = {
+  role: string
+  content: string
+  provider?: string
+  model?: string
+  generationStatus?: string
+}
+const sample = (content: string): { messages: SampleMessage[] } => ({ messages: [
   { role: 'user', content: `${content} prompt` },
   { role: 'assistant', content, provider: 'openai', model: 'gpt-4o' },
 ] })
@@ -19,7 +26,7 @@ beforeEach(() => {
 async function openComparison() {
   const user = userEvent.setup()
   render(<ComparisonPage />)
-  await user.click(await screen.findByRole('tab', { name: 'Response Comparison' }))
+  expect(await screen.findByRole('tab', { name: 'Response Comparison' })).toHaveAttribute('aria-selected', 'true')
   return user
 }
 
@@ -27,10 +34,12 @@ describe('saved response comparison', () => {
   it('loads one complete latest turn and keeps the most recent response for each model', async () => {
     const data = sample('Older answer')
     data.messages.push({ role: 'assistant', content: 'Regenerated answer', provider: 'openai', model: 'gpt-4o' })
+    data.messages.push({ role: 'assistant', content: 'Interrupted retry', provider: 'openai', model: 'gpt-4o', generationStatus: 'interrupted' })
     mocks.messages.mockResolvedValue(data)
     await openComparison()
     expect(await screen.findByText('Regenerated answer')).toBeVisible()
     expect(screen.queryByText('Older answer')).not.toBeInTheDocument()
+    expect(screen.queryByText('Interrupted retry')).not.toBeInTheDocument()
     expect(mocks.messages).toHaveBeenCalledWith('first', undefined, 1)
   })
 

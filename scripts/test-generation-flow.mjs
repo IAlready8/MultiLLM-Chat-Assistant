@@ -114,6 +114,27 @@ try {
   const loaded = await (await request(`/api/conversations/${conversation.id}`)).json()
   assert.deepEqual(loaded.messages.map(message => message.role), ['user', 'assistant', 'assistant', 'assistant'])
   assert.deepEqual(loaded.messages.slice(1).map(message => [message.model, message.generationStatus]), [['qa-slow', 'complete'], ['qa-fast', 'complete'], ['qa-fail', 'failed']])
+
+  // A real PostgreSQL-backed comparison needs two providers on this prompt,
+  // not two successful models from the same provider or a failed second vendor.
+  const activation = async () => {
+    const response = await request('/api/activation-state')
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  assert.equal((await activation()).savedComparisons, 0)
+  await db.query(
+    'INSERT INTO "Message" (id, role, content, provider, model, "conversationId", "turnId", "generationStatus") VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+    [`metric-fixture-${runId}`, 'assistant', 'Synthetic reply', 'anthropic', 'fixture-model', conversation.id, turnId, 'failed'],
+  )
+  try {
+    assert.equal((await activation()).savedComparisons, 0)
+    await db.query('UPDATE "Message" SET "generationStatus" = $1 WHERE id = $2', ['complete', `metric-fixture-${runId}`])
+    assert.equal((await activation()).savedComparisons, 1)
+    assert.equal((await (await other('/api/activation-state')).json()).savedComparisons, 0)
+  } finally {
+    await db.query('DELETE FROM "Message" WHERE id = $1', [`metric-fixture-${runId}`])
+  }
   const beforeReplay = providerCalls
   assert.equal((await events(await request('/api/llm/stream', json(fast)))).at(-1).replay, true)
   assert.equal(providerCalls, beforeReplay, 'Replay must not dispatch a billable provider call')

@@ -47,6 +47,18 @@ const createId = (prefix: string) => {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+const createFallbackMessages = (conversationId: string, messages: NewMessageData[], now: Date): Message[] =>
+  messages.map((message, index) => ({
+    ...message,
+    id: createId('message'),
+    conversationId,
+    createdAt: new Date(now.getTime() + index),
+    provider: message.provider ?? null,
+    model: message.model ?? null,
+    clientId: message.clientId ?? null,
+    instanceId: message.instanceId ?? null,
+  }))
+
 const cloneConversation = (conversation: ConversationWithMessages): ConversationWithMessages => ({
   ...conversation,
   messages: orderConversationMessages(conversation.messages.map(message => ({ ...message }))),
@@ -64,21 +76,27 @@ const countComparisonReadyFallbackConversations = (userId: string) =>
     )
   ).length
 
-const countWeeklySavedBriefComparisonFallbackConversations = (
-  userId: string,
-  updatedSince: Date
-) =>
-  Array.from(peekFallbackUserStore(userId)?.values() ?? []).filter(
-    conversation =>
-      conversation.messages.some(
-        message =>
-          message.role === 'assistant' &&
-          Boolean(message.content.trim()) &&
-          (!message.generationStatus || message.generationStatus === 'complete') &&
-          Boolean(message.provider) &&
-          message.createdAt >= updatedSince
-      )
-  ).length
+const countSavedBriefComparisonFallbackConversations = (userId: string, since: Date) =>
+  Array.from(peekFallbackUserStore(userId)?.values() ?? []).filter(({ messages }) => {
+    const prompts = new Set(messages
+      .filter(message => message.role === 'user' && message.createdAt >= since && message.content.trim())
+      .map(message => message.clientId)
+      .filter(Boolean))
+    const providersByTurn = new Map<string, Set<string>>()
+
+    for (const message of messages) {
+      const provider = message.provider?.trim().toLowerCase()
+      const turn = message.turnId
+      if (message.role !== 'assistant' || !turn || !prompts.has(turn) || !provider ||
+          !message.content.trim() || (message.generationStatus && message.generationStatus !== 'complete')) continue
+      const providers = providersByTurn.get(turn) ?? new Set<string>()
+      providers.add(provider)
+      if (providers.size >= 2) return true
+      providersByTurn.set(turn, providers)
+    }
+
+    return false
+  }).length
 
 /**
  * This service provides all database operations for Conversations,
@@ -202,59 +220,49 @@ export const ConversationService = {
     }
   },
 
-  async getWeeklySavedBriefComparisonCountByUserId(
+  async getSavedBriefComparisonCountByUserId(
     userId: string,
-    updatedSince: Date
+    since = new Date(0),
   ): Promise<number> {
-    const fallbackCount = countWeeklySavedBriefComparisonFallbackConversations(
-      userId,
-      updatedSince
-    )
-
-    if (db.isKnownUnavailable()) {
-      return fallbackCount
-    }
+    const fallbackCount = () => countSavedBriefComparisonFallbackConversations(userId, since)
+    if (db.isKnownUnavailable()) return fallbackCount()
 
     try {
-      const dbConversationIds = await prisma.message.findMany({
-        where: {
-          createdAt: {
-            gte: updatedSince,
-          },
-          role: 'assistant',
-          generationStatus: 'complete',
-          content: { not: '' },
-          provider: {
-            not: null,
-          },
-          conversation: {
-            userId,
-          },
-        },
-        distinct: ['conversationId'],
-        select: {
-          conversationId: true,
-        },
-      })
-
-      if (!db.isFallbackAllowed()) {
-        return dbConversationIds.length
-      }
-
-      return Math.max(dbConversationIds.length, fallbackCount)
+      // One conversation qualifies once when a single saved user prompt has
+      // completed, nonempty answers from at least two distinct providers.
+      const [result] = await prisma.$queryRaw`
+        SELECT COUNT(DISTINCT qualified."conversationId") AS count
+        FROM (
+          SELECT prompt."conversationId", prompt."clientId"
+          FROM "Conversation" conversation
+          JOIN "Message" prompt ON prompt."conversationId" = conversation.id
+          JOIN "Message" answer ON answer."conversationId" = prompt."conversationId"
+            AND answer."turnId" = prompt."clientId"
+          WHERE conversation."userId" = ${userId}
+            AND prompt.role = 'user'
+            AND prompt."createdAt" >= ${since}
+            AND prompt.content ~ '[^[:space:]]'
+            AND answer.role = 'assistant'
+            AND answer."generationStatus" = 'complete'
+            AND answer.content ~ '[^[:space:]]'
+            AND answer.provider ~ '[^[:space:]]'
+          GROUP BY prompt."conversationId", prompt."clientId"
+          HAVING COUNT(DISTINCT LOWER(BTRIM(answer.provider))) >= 2
+        ) qualified
+      ` as Array<{ count: bigint }>
+      const count = Number(result?.count ?? 0)
+      return db.isFallbackAllowed() ? Math.max(count, fallbackCount()) : count
     } catch (error) {
-      if (!db.isFallbackAllowed()) {
-        throw error
-      }
+      if (!db.isFallbackAllowed()) throw error
       if (!db.markUnavailableIfNeeded(error)) {
-        db.logWarningOnce(
-          'getWeeklySavedBriefComparisonCountByUserId',
-          'conversation',
-          error
-        )
+        db.logWarningOnce('getSavedBriefComparisonCountByUserId', 'conversation', error)
       }
-      return fallbackCount
+      return fallbackCount()
     }
+  },
+
+  async getWeeklySavedBriefComparisonCountByUserId(userId: string, since: Date): Promise<number> {
+    return this.getSavedBriefComparisonCountByUserId(userId, since)
   },
 
   async getWeeklySavedBriefComparisonCountForRollingDays(
@@ -380,17 +388,7 @@ export const ConversationService = {
     const saveToFallback = () => {
       const now = new Date()
       const conversationId = createId('conversation')
-      const messages = messagesData.map((message, index) => ({
-        id: createId('message'),
-        conversationId,
-        createdAt: new Date(now.getTime() + index),
-        role: message.role,
-        content: message.content,
-        provider: message.provider ?? null,
-        model: message.model ?? null,
-        clientId: message.clientId ?? null,
-        instanceId: message.instanceId ?? null,
-      }))
+      const messages = createFallbackMessages(conversationId, messagesData, now)
 
       const conversation: ConversationWithMessages = {
         id: conversationId,
@@ -450,17 +448,7 @@ export const ConversationService = {
       }
 
       const now = new Date()
-      const newMessages: Message[] = messagesData.map((message, index) => ({
-        id: createId('message'),
-        conversationId: id,
-        createdAt: new Date(now.getTime() + index),
-        role: message.role,
-        content: message.content,
-        provider: message.provider ?? null,
-        model: message.model ?? null,
-        clientId: message.clientId ?? null,
-        instanceId: message.instanceId ?? null,
-      }))
+      const newMessages = createFallbackMessages(id, messagesData, now)
 
       const updatedConversation: ConversationWithMessages = {
         ...existingConversation,
