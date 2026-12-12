@@ -104,12 +104,31 @@ export const verifyHealthyPayload = (payload) => {
   return payload.status
 }
 
+export const verifyRuntimeChecks = (payload) => {
+  if (payload?.source !== 'health') {
+    throw new Error('Expected a runtime health payload (source: health).')
+  }
+  const database = payload.checks?.database
+  if (database?.status !== 'connected' || database.schema !== 'current') {
+    throw new Error('Expected a connected database with current schema.')
+  }
+  const rateLimit = payload.checks?.rateLimit
+  if (rateLimit?.status !== 'connected' || rateLimit.scope !== 'distributed') {
+    throw new Error('Expected a connected distributed rate limiter.')
+  }
+  const degradedChecks = payload.summary?.degradedChecks
+  if (!Array.isArray(degradedChecks) || degradedChecks.length !== 0) {
+    throw new Error('Expected a health summary with no degraded checks.')
+  }
+}
+
 export const fetchAndVerifyRelease = async ({
   baseUrl,
   expectedCommitSha,
   expectedVersion,
   healthPath = '/api/health',
   timeoutMs = 12000,
+  requireRuntimeChecks = false,
   fetchImpl = globalThis.fetch,
 }) => {
   if (typeof fetchImpl !== 'function') {
@@ -127,7 +146,9 @@ export const fetchAndVerifyRelease = async ({
 
   try {
     const response = await fetchImpl(url, {
+      method: 'GET',
       headers: { accept: 'application/json' },
+      cache: 'no-store',
       redirect: 'error',
       signal: controller.signal,
     })
@@ -148,6 +169,7 @@ export const fetchAndVerifyRelease = async ({
       url,
       version: verifyReleaseVersion(payload, expectedReleaseVersion),
     }
+    if (requireRuntimeChecks) verifyRuntimeChecks(payload)
     return result
   } catch (error) {
     if (controller.signal.aborted) {
@@ -161,7 +183,7 @@ export const fetchAndVerifyRelease = async ({
 
 const printHelp = () => {
   console.log(`Usage:
-  node scripts/alias-commit-guard.mjs --base-url URL --expected-commit-sha SHA [options]
+  node scripts/alias-commit-guard.mjs --base-url URL --expected-commit-sha SHA --expected-version VERSION [options]
 
 Required:
   --base-url URL              Canonical deployment base URL
@@ -170,6 +192,7 @@ Required:
 
 Options:
   --health-path PATH          Health endpoint path (default: /api/health)
+  --require-runtime-checks    Require current schema and a connected distributed limiter
   --timeout-ms MS             Request timeout from 1000 to 60000 (default: 12000)
   --help                      Show this help
 
@@ -190,6 +213,11 @@ const parseCliArgs = (args) => {
     const arg = args[index]
     if (arg === '--help') {
       return { help: true, options }
+    }
+
+    if (arg === '--require-runtime-checks') {
+      options.requireRuntimeChecks = true
+      continue
     }
 
     const value = args[index + 1]
@@ -221,6 +249,9 @@ const run = async () => {
     console.log(`Production alias verified: ${result.url}`)
     console.log(`Release commit matches: ${result.commitSha}`)
     console.log(`Release version matches: ${result.version}`)
+    if (options.requireRuntimeChecks) {
+      console.log('Runtime verified: schema current, distributed rate limiter connected, no degraded checks.')
+    }
   } catch (error) {
     console.error(`Alias guard failed: ${error instanceof Error ? error.message : error}`)
     process.exitCode = 1

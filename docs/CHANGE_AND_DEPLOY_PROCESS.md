@@ -31,7 +31,22 @@ integration is fixed.
 
 ## 4. Verify the deploy
 
-After merge, Vercel auto-deploys `main`. Confirm before calling it done:
+After merge, Vercel builds `main`. A READY build is not proof that the canonical
+domain points to it; deployment checks may still be running. Verify that alias
+without downloading production secrets:
+
+```bash
+node scripts/alias-commit-guard.mjs \
+  --base-url https://multi-llm-chat-assistant.vercel.app \
+  --expected-commit-sha FULL_SQUASH_COMMIT_SHA \
+  --expected-version VERSION_FROM_THAT_COMMIT \
+  --require-runtime-checks
+```
+
+The command only sends a GET to the public health endpoint. It checks the exact
+commit and version, healthy JSON with no degraded checks, the current database
+schema, and a connected distributed limiter. It does not run migrations,
+create test data, check billing, or prove live provider generation. Confirm:
 
 - `GET /api/health` returns `"status": "healthy"`.
 - The reported commit SHA matches the merged commit.
