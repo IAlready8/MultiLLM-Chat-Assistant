@@ -162,15 +162,15 @@ export const MODEL_CATALOG: Record<string, ModelInfo[]> = {
       id: 'claude-haiku-4-5-20251001',
       displayName: 'Claude Haiku 4.5',
       contextWindow: 200_000,
-      isDefault: false,
+      isDefault: true,
       tag: 'fast',
     },
     {
       id: 'claude-3-5-sonnet-20241022',
       displayName: 'Claude 3.5 Sonnet',
       contextWindow: 200_000,
-      isDefault: true,
-      tag: 'flagship',
+      isDefault: false,
+      isDeprecated: true,
     },
     {
       id: 'claude-3-5-haiku-20241022',
@@ -178,12 +178,14 @@ export const MODEL_CATALOG: Record<string, ModelInfo[]> = {
       contextWindow: 200_000,
       isDefault: false,
       tag: 'fast',
+      isDeprecated: true,
     },
     {
       id: 'claude-3-opus-20240229',
       displayName: 'Claude 3 Opus',
       contextWindow: 200_000,
       isDefault: false,
+      isDeprecated: true,
     },
     {
       id: 'claude-3-sonnet-20240229',
@@ -210,11 +212,18 @@ export const MODEL_CATALOG: Record<string, ModelInfo[]> = {
 
   googleai: [
     {
+      id: 'gemini-3.5-flash-lite',
+      displayName: 'Gemini 3.5 Flash-Lite',
+      contextWindow: 1_048_576,
+      isDefault: true,
+      tag: 'fast',
+    },
+    {
       id: 'gemini-1.5-pro',
       displayName: 'Gemini 1.5 Pro',
       contextWindow: 1_048_576,
-      isDefault: true,
-      tag: 'flagship',
+      isDefault: false,
+      isDeprecated: true,
     },
     {
       id: 'gemini-1.5-flash',
@@ -222,6 +231,7 @@ export const MODEL_CATALOG: Record<string, ModelInfo[]> = {
       contextWindow: 1_048_576,
       isDefault: false,
       tag: 'fast',
+      isDeprecated: true,
     },
     {
       id: 'gemini-2.0-flash',
@@ -229,6 +239,7 @@ export const MODEL_CATALOG: Record<string, ModelInfo[]> = {
       contextWindow: 1_048_576,
       isDefault: false,
       tag: 'fast',
+      isDeprecated: true,
     },
     {
       id: 'gemini-pro',
@@ -479,11 +490,11 @@ export function getModelsForProvider(providerId: string): ModelInfo[] {
 
 /**
  * Get the default model ID string for a provider.
- * Falls back to the first model in the list, then empty string.
+ * Skips legacy entries and falls back to the first active model or an empty string.
  */
 export function getDefaultModel(providerId: string): string {
-  const models = getModelsForProvider(providerId)
-  const defaultModel = models.find((m) => m.isDefault)
+  const models = getModelsForProvider(providerId).filter((model) => !model.isDeprecated)
+  const defaultModel = models.find((model) => model.isDefault)
   return defaultModel?.id ?? models[0]?.id ?? ''
 }
 
