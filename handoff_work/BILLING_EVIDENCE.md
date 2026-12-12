@@ -1,6 +1,17 @@
 # Billing Evidence
 
-## Status
+## Current V1 decision (December 12, 2026)
+
+Paid signups are closed. The current CAD 19/month flow has sandbox lifecycle
+proof, not live entitlement proof. Production variables are present, but the
+active deployment's price and signing configuration have not been reconciled
+with a live signed delivery and app entitlement. Follow the
+[V1 launch gates](../docs/releases/V1_LAUNCH_GATES.md). Do not open billing or
+run a payment based on the historical test below.
+
+## Historical March closeout (Stripe test mode)
+
+### Status
 - Billing-ready: complete
 - Technical handoff-ready blocker: no
 - Separate commercial/billing gate: yes
@@ -26,7 +37,7 @@
 
 ## Outcome
 - billing-ready is now proven and no longer pending
-- billing remains an optional subsystem for technical handoff purposes, but it is now also commercially validated on deployed production
+- billing remains an optional subsystem for technical handoff purposes, but it is now also validated in Stripe test mode on the historical deployment
 
 ## Automated Coverage Already Present
 - `test/api-subscriptions-routes.test.ts`

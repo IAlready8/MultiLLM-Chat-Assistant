@@ -44,6 +44,7 @@ describe('Gemini answer text', () => {
       finish_reason: 'STOP',
       usage: { prompt_tokens: 7, completion_tokens: 3, total_tokens: 10 },
     })
+    expect(mockFetch.mock.calls[0]?.[1]).toContain('/models/gemini-3.5-flash-lite:generateContent')
   })
 
   it('streams only answer text and still reports final usage', async () => {
@@ -55,9 +56,16 @@ describe('Gemini answer text', () => {
     ))
 
     await expect(collect(googleaiAdapter.stream({ ...request, onUsage }, config))).resolves.toBe('Hello, world!')
+    expect(mockFetch.mock.calls[0]?.[1]).toContain('/models/gemini-3.5-flash-lite:streamGenerateContent')
     expect(onUsage).toHaveBeenCalledExactlyOnceWith({
       prompt_tokens: 7, completion_tokens: 3, total_tokens: 10,
     })
+  })
+
+  it('does not rewrite explicit model IDs', async () => {
+    mockFetch.mockResolvedValueOnce(Response.json(answer([{ text: 'ok' }], 'STOP')))
+    await googleaiAdapter.chat({ ...request, model: 'gemini-3.8-flash' }, config)
+    expect(mockFetch.mock.calls[0]?.[1]).toContain('/models/gemini-3.8-flash:generateContent')
   })
 
   it('does not turn a thought-only result into a visible answer', async () => {

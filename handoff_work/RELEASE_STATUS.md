@@ -1,5 +1,7 @@
 # ManyOne release status
 
+Current launch decision and stop criteria: [V1 launch gates](../docs/releases/V1_LAUNCH_GATES.md).
+
 **Verified December 11, 2026.** Production and `main` were both at [`6b2b305`](https://github.com/IAlready8/MultiLLM-Chat-Assistant/commit/6b2b30578d9dd3b814dc4ccb9e6f57cf180c9bdd). The [production health check](https://multi-llm-chat-assistant.vercel.app/api/health) reported healthy with no degraded checks. This is not a certification of paid launch or provider generation.
 
 | Gate | Evidence | Status |

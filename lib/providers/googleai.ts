@@ -1,3 +1,4 @@
+import { getDefaultModel } from '@/lib/model-catalog'
 import { providerSignal } from './util'
 /**
  * Google AI (Gemini) provider adapter.
@@ -16,7 +17,7 @@ import type {
 import { throwUpstreamError, requireBody, parseSSEStream } from './util'
 import { getProviderBaseUrl, providerFetch } from '@/lib/provider-endpoint'
 
-const DEFAULT_MODEL = 'gemini-1.5-flash'
+const DEFAULT_MODEL = getDefaultModel('googleai')
 const TIMEOUT_MS = 60_000
 
 function buildGeminiPayload(messages: ProviderMessage[], request: ProviderRequest) {
