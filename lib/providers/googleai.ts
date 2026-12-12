@@ -40,6 +40,23 @@ function buildGeminiPayload(messages: ProviderMessage[], request: ProviderReques
   }
 }
 
+// Both Gemini response modes return an ordered list of parts. Thought
+// summaries and non-text parts are not part of the user-visible answer.
+function readGeminiAnswer(parts: unknown): string {
+  if (parts === undefined) return ''
+  if (!Array.isArray(parts)) throw new SyntaxError('Malformed Gemini content parts')
+
+  return parts.map((part: unknown) => {
+    if (!part || typeof part !== 'object' || Array.isArray(part)) {
+      throw new SyntaxError('Malformed Gemini content part')
+    }
+    const { text, thought } = part as { text?: unknown; thought?: unknown }
+    if (thought === true || text === undefined) return ''
+    if (typeof text !== 'string') throw new SyntaxError('Malformed Gemini text part')
+    return text
+  }).join('')
+}
+
 export const googleaiAdapter: ProviderAdapter = {
   id: 'googleai',
 
@@ -82,7 +99,7 @@ export const googleaiAdapter: ProviderAdapter = {
 
     const data = await response.json()
     return {
-      content: data.candidates?.[0]?.content?.parts?.[0]?.text || '',
+      content: readGeminiAnswer(data.candidates?.[0]?.content?.parts),
       finish_reason: data.candidates?.[0]?.finishReason || 'stop',
       usage: {
         prompt_tokens: data.usageMetadata?.promptTokenCount ?? 0,
@@ -123,7 +140,7 @@ export const googleaiAdapter: ProviderAdapter = {
         if (typeof usage?.promptTokenCount === 'number' && typeof usage?.totalTokenCount === 'number') {
           request.onUsage?.({ prompt_tokens: usage.promptTokenCount, completion_tokens: usage.totalTokenCount - usage.promptTokenCount, total_tokens: usage.totalTokenCount })
         }
-        return parsed.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? '').join('')
+        return readGeminiAnswer(parsed.candidates?.[0]?.content?.parts)
       },
     )
   },
