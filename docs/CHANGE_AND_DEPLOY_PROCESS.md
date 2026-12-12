@@ -36,6 +36,9 @@ After merge, Vercel auto-deploys `main`. Confirm before calling it done:
 - `GET /api/health` returns `"status": "healthy"`.
 - The reported commit SHA matches the merged commit.
 - Rate limiting and database checks report connected (not degraded).
+- When production large restores are on, the zero-row database probe also
+  checks both archive storage tables and their runtime columns. This does not
+  replace a staged restore, retention verification, or migration-ledger check.
 
 If the deploy is wrong, say so — don't assume.
 
