@@ -1,85 +1,57 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextResponse } from 'next/server'
 
-const mockGetAuthenticatedUser = vi.fn()
-const mockGetUserProviderConfigCount = vi.fn()
-const mockPersonaService = {
-  getPersonaCountByUserId: vi.fn(),
-}
-const mockConversationService = {
-  getComparisonReadyConversationCountByUserId: vi.fn(),
-}
-
-vi.mock('@/lib/api-auth', () => ({
-  getAuthenticatedUser: () => mockGetAuthenticatedUser(),
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
+  configs: vi.fn(),
+  comparisons: vi.fn(),
 }))
 
-vi.mock('@/lib/api-key-service', () => ({
-  getUserProviderConfigCount: (userId: string) =>
-    mockGetUserProviderConfigCount(userId),
-}))
-
-vi.mock('@/services/persona-service.db', () => ({
-  PersonaService: {
-    getPersonaCountByUserId: (...args: unknown[]) =>
-      mockPersonaService.getPersonaCountByUserId(...args),
-  },
-}))
-
+vi.mock('@/lib/api-auth', () => ({ getAuthenticatedUser: mocks.auth }))
+vi.mock('@/lib/api-key-service', () => ({ getUserProviderConfigs: mocks.configs }))
 vi.mock('@/services/conversation-service.db', () => ({
-  ConversationService: {
-    getComparisonReadyConversationCountByUserId: (...args: unknown[]) =>
-      mockConversationService.getComparisonReadyConversationCountByUserId(...args),
-  },
+  ConversationService: { getSavedBriefComparisonCountByUserId: mocks.comparisons },
 }))
 
 import { GET } from '@/app/api/activation-state/route'
 
-describe('/api/activation-state route', () => {
+describe('/api/activation-state', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    mockGetAuthenticatedUser.mockResolvedValue({ user: { id: 'user-1' } })
+    vi.resetAllMocks()
+    mocks.auth.mockResolvedValue({ user: { id: 'user-1' } })
+    mocks.configs.mockResolvedValue([])
+    mocks.comparisons.mockResolvedValue(0)
   })
 
-  it('forwards auth response when authentication fails', async () => {
-    mockGetAuthenticatedUser.mockResolvedValue(
-      NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    )
-
-    const response = await GET()
-
-    expect(response.status).toBe(401)
-    await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' })
+  it('preserves auth errors without reading any workspace', async () => {
+    mocks.auth.mockResolvedValue(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
+    expect((await GET()).status).toBe(401)
+    expect(mocks.configs).not.toHaveBeenCalled()
+    expect(mocks.comparisons).not.toHaveBeenCalled()
   })
 
-  it('returns activation counts and disables caching', async () => {
-    mockGetUserProviderConfigCount.mockResolvedValue(2)
-    mockPersonaService.getPersonaCountByUserId.mockResolvedValue(1)
-    mockConversationService.getComparisonReadyConversationCountByUserId.mockResolvedValue(2)
+  it('returns only usable unique providers and complete comparison counts for this user', async () => {
+    mocks.configs.mockResolvedValue([
+      { provider: 'openai' }, { provider: 'openai' }, { provider: 'anthropic' },
+      { provider: 'deepseek' },
+    ])
+    mocks.comparisons.mockResolvedValue(1)
 
     const response = await GET()
-
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({
-      configuredProviders: 2,
-      personas: 1,
-      comparisonReadyConversations: 2,
-    })
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(mockGetAuthenticatedUser).toHaveBeenCalledWith()
+    await expect(response.json()).resolves.toEqual({ configuredProviders: 2, savedComparisons: 1 })
+    expect(mocks.configs).toHaveBeenCalledWith('user-1')
+    expect(mocks.comparisons).toHaveBeenCalledWith('user-1')
   })
 
-  it('returns 500 when activation state lookup fails', async () => {
-    mockGetUserProviderConfigCount.mockRejectedValue(new Error('db unavailable'))
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    const response = await GET()
-
-    expect(response.status).toBe(500)
-    await expect(response.json()).resolves.toEqual({
-      error: 'Failed to load activation state',
-    })
-
-    consoleSpy.mockRestore()
+  it('reports an error if workspace state could not be read', async () => {
+    mocks.comparisons.mockRejectedValue(new Error('db unavailable'))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect((await GET()).status).toBe(500)
+    } finally {
+      log.mockRestore()
+    }
   })
 })

@@ -1,72 +1,43 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@/test/test-utils'
+import { render, screen } from '@/test/test-utils'
 import { ActivationChecklist } from '@/components/activation-checklist'
 
 const fetchMock = vi.fn()
 
 describe('ActivationChecklist', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
+  afterEach(() => vi.unstubAllGlobals())
 
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('shows a neutral loading state before activation data resolves', () => {
+  it('does not offer an action before progress is known', () => {
     fetchMock.mockReturnValue(new Promise(() => {}))
-
     render(<ActivationChecklist />)
-
-    expect(screen.getByText('Loading progress')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Checking progress' })
-    ).toBeDisabled()
-    expect(screen.getAllByRole('button', { name: 'Checking setup' })).toHaveLength(3)
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your setup')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('advances the next action after activation data loads', async () => {
+  it.each([
+    [0, 0, 'Connect providers', '/settings'],
+    [1, 0, 'Connect providers', '/settings'],
+    [2, 0, 'Open Multi-Chat', '/multi-chat'],
+    [2, 1, 'Open saved comparisons', '/comparison'],
+    [0, 1, 'Open saved comparisons', '/comparison'],
+  ])('offers one action for %i providers and %i saved comparisons', async (configuredProviders, savedComparisons, action, href) => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ({
-        configuredProviders: 1,
-        personas: 0,
-        comparisonReadyConversations: 0,
-      }),
+      json: async () => ({ configuredProviders, savedComparisons }),
     })
-
     render(<ActivationChecklist />)
-
-    await screen.findByText('1/3 complete')
-    expect(screen.getByText('Next best action: Create a persona')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Continue activation' })).toHaveAttribute(
-      'href',
-      '/personas'
-    )
+    expect(await screen.findByRole('link', { name: action })).toHaveAttribute('href', href)
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
-  it('falls back to setup review when activation data fails to load', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 503,
-      json: async () => ({ error: 'unavailable' }),
-    })
-
+  it.each([false, true])('shows recovery rather than a false zero state (HTTP ok=%s)', async ok => {
+    fetchMock.mockResolvedValue({ ok, json: async () => ({ configuredProviders: 2 }) })
     render(<ActivationChecklist />)
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Unable to load activation progress right now.')
-      ).toBeInTheDocument()
-    })
-
-    expect(screen.getAllByRole('button', { name: 'Status unavailable' })).toHaveLength(3)
-    expect(screen.getByRole('link', { name: 'Review setup' })).toHaveAttribute(
-      'href',
-      '/settings'
-    )
-    consoleSpy.mockRestore()
+    expect(await screen.findByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings')
+    expect(screen.queryByRole('link', { name: 'Connect providers' })).not.toBeInTheDocument()
   })
 })
