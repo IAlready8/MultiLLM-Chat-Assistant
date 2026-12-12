@@ -167,7 +167,8 @@ const extractConversationSamples = (
       : messages.slice(latestUserIndex + 1)
 
   const assistantMessages = scopedMessages.filter(
-    (message) => message.role === 'assistant' && message.content.trim().length > 0
+    (message) => message.role === 'assistant' && message.content.trim().length > 0 &&
+      (!message.generationStatus || message.generationStatus === 'complete')
   )
 
   const responseMap = new Map<string, ResponseSample>()
@@ -192,7 +193,7 @@ const extractConversationSamples = (
 }
 
 export default function ComparisonPage() {
-  const [activeTab, setActiveTab] = useState('models')
+  const [activeTab, setActiveTab] = useState('conversations')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [sourceLabel, setSourceLabel] = useState<'Live data' | 'No telemetry yet'>(
@@ -442,14 +443,14 @@ export default function ComparisonPage() {
             <p>{responseError}</p>
             <Button variant="outline" onClick={() => setResponseRetry(value => value + 1)}>Retry responses</Button>
           </div>}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-4">
             <div>
               <h3 className="font-medium mb-2">Prompt</h3>
               <p className="text-sm text-muted-foreground bg-muted p-3 rounded-md">
                 {selectedPrompt}
               </p>
             </div>
-            <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
               {loadingResponses && (
                 <p className="text-sm text-muted-foreground">Loading responses...</p>
               )}
@@ -460,9 +461,9 @@ export default function ComparisonPage() {
               )}
               {!loadingResponses &&
                 responseSamples.map((sample) => (
-                  <div key={`${sample.provider}:${sample.model}`} className="border rounded-lg p-3">
-                    <div className="flex justify-between items-center mb-2">
-                      <h4 className="font-medium">{sample.model}</h4>
+                  <div key={`${sample.provider}:${sample.model}`} className="min-w-0 border rounded-lg p-3">
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                      <h4 className="font-medium break-all">{sample.model}</h4>
                       <Badge variant="outline">{sample.provider}</Badge>
                     </div>
                     <p className="text-sm whitespace-pre-wrap break-words">{sample.content}</p>
@@ -483,7 +484,7 @@ export default function ComparisonPage() {
           <Badge variant="secondary">{sourceLabel}</Badge>
         </div>
         <p className="text-muted-foreground mt-2">
-          Compare real performance metrics and side-by-side responses across providers.
+          Reopen the answers to your latest prompt side by side.
         </p>
         {error && (
           <div className="flex items-center gap-3 mt-2">
@@ -497,8 +498,8 @@ export default function ComparisonPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="models">Model Metrics</TabsTrigger>
           <TabsTrigger value="conversations">Response Comparison</TabsTrigger>
+          <TabsTrigger value="models">Model Metrics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="models" className="space-y-4">

@@ -11,15 +11,15 @@
 
 Multi-provider LLM workspace built for repeatable multi-model work, saved workflow history, and operator visibility across providers.
 
-Current exact ICP and use case are locked in:
-- `handoff_work/POST_CLOSEOUT_NEXT_ACTIONS.md`
+The first useful workflow is [one brief, two providers, saved answers](docs/releases/COMPARISON_FIRST.md).
+See the [V1 launch gates](docs/releases/V1_LAUNCH_GATES.md) for release evidence.
 
 ## Highlights
 - Multi-provider chat endpoints with streaming support
-- Supported providers: OpenAI, Anthropic, Google AI, OpenRouter, Grok,
-  Mistral, Ollama, and Kimi (Moonshot AI)
-- Configurable provider keys from app settings; DeepSeek is temporarily
-  disabled because its previous community endpoint is no longer operational
+- The production provider shortlist is OpenAI, Anthropic, and Google AI.
+  Shortlisted means enabled in the product, not necessarily end-to-end verified.
+- Bring your own provider keys in Settings. Other adapters are outside the
+  production V1 shortlist.
 - Mandatory account authentication with Google/GitHub OAuth and existing-account password login
 - Optional Python orchestration sidecar (`src/core`)
 - CI workflow for type-check, lint, and build
