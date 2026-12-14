@@ -15,7 +15,8 @@ app's own Settings page by the key owner.
 | Production commit | `6cca87049114a61826d3b7dd9eda8974defdc741` (`6cca870`, PR #240) | `/api/health` at 2026-12-14T12:15:26Z: `status=healthy`, DB connected, schema current, rate limit distributed |
 | Production deployment | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (READY, target production) | Vercel deployments list, 2026-12-14 |
 | Exposed providers | OpenAI, Claude (Anthropic), Google AI | `/api/health` `checks.providers`, 2026-12-14T12:15:26Z |
-| PR #245 (cleanup) | Not merged. If it merges, every row in section 4 must be repeated on the new commit. | GitHub, 2026-12-14 |
+| PR #245 (cleanup) | Held until after V1 is declared (owner, 2026-12-14T13:06Z). If it merges, every row in section 4 must be repeated on the new commit. | GitHub, 2026-12-14 |
+| PR #246 (this pack + alert workflow) | Merged 2026-12-14 as `4e6da7d` after all 11 GitHub check runs passed on head `f29c455`. Its one failing status, the Vercel preview, is the known Neon branch-limit provisioning failure in section 7. Recorded here as a known infrastructure issue, not waived silently. | GitHub, 2026-12-14 |
 
 ## 2. Rollback target
 
@@ -27,8 +28,15 @@ app's own Settings page by the key owner.
 
 ## 3. Vendor budget ledger
 
-Budget: **USD 2.00 total across all vendor tests** (owner wrote both "$2" and
-"CAD 2"; the stricter USD figure applies). Provider charges go to the key owner.
+Budget: **CAD 2.00 total across all vendor tests**, the stricter of the two
+figures the owner wrote ("$2" and "CAD 2"). Providers bill in USD: convert each
+charge with the Bank of Canada daily rate for the charge date. Provider charges
+go to the key owner.
+
+Where a provider usage page cannot isolate the smoke calls by timestamp (pages
+aggregate by day and can lag), record the entry as "not isolatable from
+console, estimated from tokens" with the token counts used. Never record a
+guessed figure as exact.
 
 Allowed test models only (worst case per call = 4,096 output tokens, the app's
 default cap, plus a short brief):
@@ -39,17 +47,32 @@ default cap, plus a short brief):
 | `claude-haiku-4-5-20251001` | $1.00 / $5.00 | under $0.021 |
 | `gemini-3.5-flash-lite` | $0.30 / $2.50 | under $0.011 (thinking tokens included) |
 
-Per-call cap: **$0.05**. No other model may be selected during verification.
-No automatic retries; a failed call is recorded, not repeated blindly.
+Caps, whichever is hit first stops testing:
+- **USD 0.05 per call.**
+- **USD 0.05 total for the whole OpenAI run** (at most 4 calls). Four calls at
+  the per-call cap would be USD 0.20, so the run total is the binding limit.
+- **CAD 2.00 across all vendor testing**, including the earlier smoke.
+
+No other model may be selected during verification. No automatic retries; a
+failed call is recorded, not repeated blindly. Stop before any call that could
+break a cap.
 
 | Date (UTC) | Test | Provider / model | Calls | Actual cost (provider billing page) | Running total | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | owner to record | owner to record | owner to record | owner to record |
 | | OpenAI stream + Stop + comparison (section 4) | openai `gpt-4o-mini`, anthropic haiku | max 4 planned | | | |
 
-Planned spend for section 4: at most 4 calls, worst case under $0.05 total.
+Planned spend for section 4: at most 4 calls. Worst case with the allowed models: 3 `gpt-4o-mini` calls (under USD 0.003 each) plus 1 Claude Haiku comparison leg (under USD 0.021), under USD 0.03 total.
 
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
+
+Registration scope claimed by V1: **Google sign-in only.** Code-verified
+(`app/auth/register/page.tsx`): the public register page creates accounts only
+through a verified OAuth provider; there is no public password registration.
+Live `/api/auth/providers` (2026-12-14T13:06:55Z) lists `google` and
+`credentials`. The credentials provider signs in pre-existing password
+accounts only (`lib/credentials-auth.ts` never creates users). Password sign-in
+for those legacy accounts is **not claimed by V1 and not tested here: UNKNOWN**.
 
 | # | Step | Pass condition | Evidence (time UTC, screenshot file or note) | Result |
 | --- | --- | --- | --- | --- |
@@ -81,11 +104,18 @@ every 15 minutes and fails on HTTP errors, `alertLevel=critical` or
 `shouldPage=true`; GitHub emails the failure. Drill: run it manually with
 `drill=true` (reads production, changes nothing, fails on purpose).
 
+The gate passes only when both hold:
+1. The drill failure email arrives in the operator's (Daniel Frydenberg's)
+   own inbox, with the arrival time recorded. GitHub sends it according to the
+   recipient's notification settings and who triggered or watches the run.
+2. A scheduled run on `main` after the drill is green, which proves the monitor
+   itself is running and healthy, not only the delivery path.
+
 | Check | Result | Observed |
 | --- | --- | --- |
 | Drill run URL | | |
-| Email received by operator (time) | | |
-| Next scheduled run green | | |
+| Email received in operator inbox (time) | | |
+| First scheduled run on `main` after the drill (URL, result) | | |
 
 ## 7. Preview deployments
 
@@ -94,5 +124,17 @@ Root cause (recorded 2026-09-08 and matching today's pattern): the Vercel-manage
 Neon project `multi-llm-prod` is at its 10-branch limit, so the Neon
 integration cannot create a database branch for a new Git branch. Existing
 branches that already own a Neon branch still deploy. Fix is owner-only (see
-`docs/RESTORE_AND_STAGING_2026_09_08.md`): delete stale archived preview
-branches in Neon (never `main`), or raise the plan's branch allowance.
+`docs/RESTORE_AND_STAGING_2026_09_08.md`). Branch deletion is the only
+irreversible step in this pack:
+1. Screenshot the full Neon branch list first (Vercel, Storage, Neon
+   `multi-llm-prod`, Branches).
+2. Delete only archived `preview/...` branches that no needed preview
+   deployment still uses. Never `main`.
+3. Or raise the plan's branch allowance instead.
+4. Prove the fix: one new throwaway branch preview reaches Ready.
+
+| Check | Result | Observed |
+| --- | --- | --- |
+| Branch list screenshot before deletion | | |
+| Branches deleted (names) | | |
+| Throwaway branch preview Ready (deployment URL) | | |
