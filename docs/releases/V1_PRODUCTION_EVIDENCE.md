@@ -22,7 +22,8 @@ app's own Settings page by the key owner.
 
 | Field | Value |
 | --- | --- |
-| Rollback target | `dpl_5yyVTWVBuv3QQik6WRfQvHxzjLPv`, commit `7d8aa12`, created 2026-12-14T09:10:59Z by the owner's redeploy after `LEGAL_ENTITY_NAME` was set. Vercel marks it `isRollbackCandidate=true`. |
+| Rollback target (first) | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6`, commit `6cca870` (PR #240, the last app-code change), built 2026-12-14T10:04:32Z, after `LEGAL_ENTITY_NAME` was set. Production moved to `4e6da7d` (PR #246, workflow and docs only), so this is the nearest rollback with identical app code. |
+| Rollback target (second) | `dpl_5yyVTWVBuv3QQik6WRfQvHxzjLPv`, commit `7d8aa12`, created 2026-12-14T09:10:59Z by the owner's redeploy after `LEGAL_ENTITY_NAME` was set. Vercel marks it `isRollbackCandidate=true`. |
 | Do not use | `dpl_H43CaSaDUncWRauzPa4UnLDGVpSu` (same commit `7d8aa12`, built 2026-12-12T18:31:45Z, before `LEGAL_ENTITY_NAME` existed). |
 | Caveat | Vercel instant rollback reuses the old build. Server-rendered pages read environment variables at request time, so the legal name should render after rollback, but this has not been executed. After any rollback, check `/terms` and `/privacy` name the operator before treating it as complete. Rollback also returns Claude/Gemini to the pre-#240 model defaults. |
 
