@@ -14,6 +14,7 @@ app's own Settings page by the key owner.
 | --- | --- | --- |
 | Production commit | `6cca87049114a61826d3b7dd9eda8974defdc741` (`6cca870`, PR #240) | `/api/health` at 2026-12-14T12:15:26Z: `status=healthy`, DB connected, schema current, rate limit distributed |
 | Production deployment | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (READY, target production) | Vercel deployments list, 2026-12-14 |
+| Production after #246 | `4e6da7d`, deployment `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS`, Ready 2026-12-14T13:09:25Z | Canonical domain moved to it at 13:14:21Z (about 5 minutes after Ready; the domain lags new deployments). `/api/health` on the canonical domain at 13:16:10Z: `healthy`, commit `4e6da7d`, DB connected, schema current, `alertLevel=none` |
 | Exposed providers | OpenAI, Claude (Anthropic), Google AI | `/api/health` `checks.providers`, 2026-12-14T12:15:26Z |
 | PR #245 (cleanup) | Held until after V1 is declared (owner, 2026-12-14T13:06Z). If it merges, every row in section 4 must be repeated on the new commit. | GitHub, 2026-12-14 |
 | PR #246 (this pack + alert workflow) | Merged 2026-12-14 as `4e6da7d` after all 11 GitHub check runs passed on head `f29c455`. Its one failing status, the Vercel preview, is the known Neon branch-limit provisioning failure in section 7. Recorded here as a known infrastructure issue, not waived silently. | GitHub, 2026-12-14 |
