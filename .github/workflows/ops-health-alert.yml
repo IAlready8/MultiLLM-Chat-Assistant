@@ -1,0 +1,105 @@
+name: Ops - Production Health Alert
+
+# Pages the operator through GitHub's own failed-workflow email when the
+# canonical production /api/health reports a page condition. This is the
+# alert delivery path for the contract in docs/RELIABILITY_SLOS.md.
+#
+# Delivery: GitHub emails a failed run to
+#   - the person who started a manual (workflow_dispatch) run, and
+#   - for scheduled runs, the person who last changed the cron line below.
+# The recipient must have GitHub Settings > Notifications > Actions set to
+# email with "Only notify for failed workflows" (or all) enabled.
+#
+# Alert receipt drill: run this workflow manually with drill=true. It reads the
+# real health payload, changes nothing in production, and then fails on
+# purpose so the operator can confirm the email arrives.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: Fail on purpose after the real check, to confirm alert email receipt
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-health-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check production health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Probe canonical /api/health
+        env:
+          HEALTH_URL: https://multi-llm-chat-assistant.vercel.app/api/health
+          DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.drill }}
+        run: |
+          set -u
+          body_file="$(mktemp)"
+          status=000
+          # Up to 3 attempts so one transient network error does not page.
+          for attempt in 1 2 3; do
+            status="$(curl --silent --show-error --max-time 20 \
+              --output "$body_file" --write-out '%{http_code}' \
+              -H 'Accept: application/json' "$HEALTH_URL" || echo 000)"
+            if [ "$status" = "200" ]; then break; fi
+            echo "Attempt $attempt returned HTTP $status"
+            sleep $((attempt * 10))
+          done
+
+          overall="$(jq -r '.status // "unknown"' "$body_file" 2>/dev/null || echo unparseable)"
+          alert_level="$(jq -r '.summary.alertLevel // "unknown"' "$body_file" 2>/dev/null || echo unparseable)"
+          should_page="$(jq -r '.summary.shouldPage // "unknown"' "$body_file" 2>/dev/null || echo unparseable)"
+          degraded="$(jq -r '(.summary.degradedChecks // []) | join(", ")' "$body_file" 2>/dev/null || echo unparseable)"
+          commit="$(jq -r '.release.commitShort // "unknown"' "$body_file" 2>/dev/null || echo unparseable)"
+
+          {
+            echo "## Production health"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Checked at (UTC) | $(date -u +%Y-%m-%dT%H:%M:%SZ) |"
+            echo "| HTTP status | $status |"
+            echo "| status | $overall |"
+            echo "| alertLevel | $alert_level |"
+            echo "| shouldPage | $should_page |"
+            echo "| degradedChecks | ${degraded:-none} |"
+            echo "| commit | $commit |"
+            echo "| drill | $DRILL |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "HTTP=$status status=$overall alertLevel=$alert_level shouldPage=$should_page degraded=${degraded:-none} commit=$commit"
+
+          failed=0
+          if [ "$status" != "200" ]; then
+            echo "::error title=Production health unreachable::HTTP $status from $HEALTH_URL"
+            failed=1
+          fi
+          if [ "$should_page" = "true" ] || [ "$alert_level" = "critical" ]; then
+            echo "::error title=Production page condition::alertLevel=$alert_level shouldPage=$should_page degraded=${degraded:-none}"
+            failed=1
+          fi
+          if [ "$alert_level" = "warning" ]; then
+            echo "::warning title=Production degraded::degraded=${degraded:-none}"
+          fi
+          if [ "$status" = "200" ] && { [ "$alert_level" = "unknown" ] || [ "$alert_level" = "unparseable" ]; }; then
+            echo "::error title=Health payload unreadable::summary.alertLevel missing; the alert contract is broken"
+            failed=1
+          fi
+
+          if [ "$DRILL" = "true" ]; then
+            echo "::error title=Alert receipt drill::Intentional failure. Production was not changed. If you received this by email, alert delivery works."
+            failed=1
+          fi
+
+          exit "$failed"
