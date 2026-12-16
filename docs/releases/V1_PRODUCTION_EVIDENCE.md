@@ -14,6 +14,7 @@ app's own Settings page by the key owner.
 | --- | --- | --- |
 | Production commit | `6cca87049114a61826d3b7dd9eda8974defdc741` (`6cca870`, PR #240) | `/api/health` at 2026-12-14T12:15:26Z: `status=healthy`, DB connected, schema current, rate limit distributed |
 | Production deployment | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (READY, target production) | Vercel deployments list, 2026-12-14 |
+| Production after #251 | `4b49bee` (PR #251, workspace dashboard home: `app/workspace/page.tsx` plus a test). This is new app code, so section 4 must run on `4b49bee` or later. | `/api/health` on the canonical domain at 2026-12-16T19:39:16Z: `healthy`, commit `4b49bee`, DB connected, schema current, `alertLevel=none` |
 | Production after #246 | `4e6da7d`, deployment `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS`, Ready 2026-12-14T13:09:25Z | Canonical domain moved to it at 13:14:21Z (about 5 minutes after Ready; the domain lags new deployments). `/api/health` on the canonical domain at 13:16:10Z: `healthy`, commit `4e6da7d`, DB connected, schema current, `alertLevel=none` |
 | Exposed providers | OpenAI, Claude (Anthropic), Google AI | `/api/health` `checks.providers`, 2026-12-14T12:15:26Z |
 | PR #245 (cleanup) | Held until after V1 is declared (owner, 2026-12-14T13:06Z). If it merges, every row in section 4 must be repeated on the new commit. | GitHub, 2026-12-14 |
@@ -113,6 +114,12 @@ The gate passes only when both hold:
 2. A scheduled run on `main` after the drill is green, which proves the monitor
    itself is running and healthy, not only the delivery path.
 
+Known limitation: GitHub runs scheduled workflows best-effort. The cron asks
+for every 15 minutes, but only 3 scheduled runs happened between
+2026-12-15T10:51Z and 2026-12-16T15:54Z. Detection delay can therefore be hours,
+not minutes. This is acceptable for a free V1 with no SLA; an external uptime
+monitor on `/api/health` would tighten it.
+
 | Check | Result | Observed |
 | --- | --- | --- |
 | Drill run URL | Run #2, manual `workflow_dispatch`, failed as designed 2026-12-15 22:46 EST | GitHub Actions, checked 2026-12-16 |
@@ -139,4 +146,4 @@ irreversible step in this pack:
 | --- | --- | --- |
 | Branch list screenshot before deletion | Taken 2026-12-15: 10 branches, "Branch limit reached" alert shown | Neon console via Vercel Storage |
 | Branches deleted (names) | Owner approved 2026-12-16; deleted all 7 preview branches: `preview/docs/release-evidence-20261211`, `preview/docs/release-truth-20261031`, `preview/fix/gemini-multipart-replies`, `preview/fix/google-account-selection`, `preview/fix/v1-launch-readiness-20261212`, `preview/release/v1-candidate`, `preview/release/v1-reconcile-20261117`. Kept `main`, `pre-v1-migration-20261128`, `restore-check-20261128`. Final list verified 3 branches, branch-limit alert gone | Neon console, 2026-12-16 |
-| Throwaway branch preview Ready (deployment URL) | Pending: this PR's preview deployment after the branch cleanup is the proof | |
+| Throwaway branch preview Ready (deployment URL) | Ready: `dpl_5QzXoBiubFghRPK5KUAHJ8kyZqtV` for branch `claude/project-thread-01s7wh` (PR #247, commit `f0a0882`), a branch that had always failed provisioning before the cleanup | Vercel API, build started 2026-12-16T19:35:20Z, Ready 2026-12-16T19:40:06Z |
