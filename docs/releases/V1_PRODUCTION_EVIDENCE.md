@@ -115,9 +115,9 @@ The gate passes only when both hold:
 
 | Check | Result | Observed |
 | --- | --- | --- |
-| Drill run URL | | |
-| Email received in operator inbox (time) | | |
-| First scheduled run on `main` after the drill (URL, result) | | |
+| Drill run URL | Run #2, manual `workflow_dispatch`, failed as designed 2026-12-15 22:46 EST | GitHub Actions, checked 2026-12-16 |
+| Email received in operator inbox (time) | NOT received as of 2026-12-15 23:20 EST Gmail check. Likely GitHub failed-workflow email notifications are off for the operator. Gate NOT passed until the email arrives; enable Settings, Notifications, Actions email for failed workflows, then re-run the drill | Gmail check 2026-12-15 23:20 EST |
+| First scheduled run on `main` after the drill (URL, result) | Run #3, scheduled, success 2026-12-15 23:57 EST on `4b49bee` | GitHub Actions, checked 2026-12-16 |
 
 ## 7. Preview deployments
 
@@ -137,6 +137,6 @@ irreversible step in this pack:
 
 | Check | Result | Observed |
 | --- | --- | --- |
-| Branch list screenshot before deletion | | |
-| Branches deleted (names) | | |
-| Throwaway branch preview Ready (deployment URL) | | |
+| Branch list screenshot before deletion | Taken 2026-12-15: 10 branches, "Branch limit reached" alert shown | Neon console via Vercel Storage |
+| Branches deleted (names) | Owner approved 2026-12-16; deleted all 7 preview branches: `preview/docs/release-evidence-20261211`, `preview/docs/release-truth-20261031`, `preview/fix/gemini-multipart-replies`, `preview/fix/google-account-selection`, `preview/fix/v1-launch-readiness-20261212`, `preview/release/v1-candidate`, `preview/release/v1-reconcile-20261117`. Kept `main`, `pre-v1-migration-20261128`, `restore-check-20261128`. Final list verified 3 branches, branch-limit alert gone | Neon console, 2026-12-16 |
+| Throwaway branch preview Ready (deployment URL) | Pending: this PR's preview deployment after the branch cleanup is the proof | |
