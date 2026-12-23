@@ -43,6 +43,8 @@ const originalGithubRefName = process.env.GITHUB_REF_NAME
 
 describe('/api/health route', () => {
   beforeEach(() => {
+    vi.stubEnv('VERCEL_ENV', undefined)
+    vi.stubEnv('ARCHIVE_RESTORE_ENABLED', undefined)
     vi.clearAllMocks()
     mockQueryRaw.mockReset()
     mockQueryRaw.mockResolvedValue([{ ok: 1 }])
@@ -78,6 +80,7 @@ describe('/api/health route', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.useRealTimers()
     global.fetch = originalFetch
     if (originalPythonCoreUrl === undefined) {
@@ -194,6 +197,54 @@ describe('/api/health route', () => {
     expect(payload.checks.database.schema).toBe('current')
     const queries = mockQueryRaw.mock.calls.map((call) => (call[0] as TemplateStringsArray).join('?'))
     expect(queries).toEqual(['SELECT 1', 'SELECT "role", "passwordVersion", "deletionRequestedAt" FROM "User" LIMIT 0'])
+  })
+
+  it('probes both archive tables without reading rows when production uploads are on', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('ARCHIVE_RESTORE_ENABLED', 'true')
+
+    const payload = await (await GET(new NextRequest('http://localhost/api/health'))).json()
+
+    expect(payload.checks.database).toMatchObject({ status: 'connected', schema: 'current' })
+    const queries = mockQueryRaw.mock.calls.map((call) => (call[0] as TemplateStringsArray).join('?'))
+    expect(queries).toHaveLength(2)
+    expect(queries[1]).toContain('public."ArchiveRestoreUpload"')
+    expect(queries[1]).toContain('public."ArchiveRestorePart"')
+    expect(queries[1].trim().endsWith('LIMIT 0')).toBe(true)
+  })
+
+  it.each([
+    ['production restores off', 'production', 'false'],
+    ['preview even with a stray flag', 'preview', 'true'],
+  ])('does not require archive storage for %s', async (_label, environment, flag) => {
+    vi.stubEnv('VERCEL_ENV', environment)
+    vi.stubEnv('ARCHIVE_RESTORE_ENABLED', flag)
+
+    const payload = await (await GET(new NextRequest('http://localhost/api/health'))).json()
+
+    expect(payload.checks.database.schema).toBe('current')
+    const queries = mockQueryRaw.mock.calls.map((call) => (call[0] as TemplateStringsArray).join('?'))
+    expect(queries).toHaveLength(2)
+    expect(queries[1]).not.toContain('ArchiveRestore')
+  })
+
+  it.each([
+    ['missing upload table', '42P01', 'ArchiveRestoreUpload'],
+    ['missing part table', '42P01', 'ArchiveRestorePart'],
+    ['missing part column', '42703', 'p.bytes'],
+  ])('reports enabled archive storage as behind for a %s without leaking details', async (_label, code, detail) => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('ARCHIVE_RESTORE_ENABLED', 'true')
+    mockQueryRaw.mockResolvedValueOnce([{ ok: 1 }]).mockRejectedValueOnce(
+      Object.assign(new Error(detail), { code: 'P2010', meta: { code } })
+    )
+
+    const payload = await (await GET(new NextRequest('http://localhost/api/health'))).json()
+
+    expect(payload.status).toBe('degraded')
+    expect(payload.checks.database).toMatchObject({ status: 'degraded', schema: 'behind' })
+    expect(payload.summary).toMatchObject({ degradedChecks: ['database'], shouldPage: true })
+    expect(JSON.stringify(payload)).not.toContain(detail)
   })
 
   it.each([

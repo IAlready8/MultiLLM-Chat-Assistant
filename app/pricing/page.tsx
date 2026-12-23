@@ -19,12 +19,8 @@ const WORKFLOW = [
     body: 'Send the same prompt to the AI providers you choose and read the answers side by side.',
   },
   {
-    title: 'Reusable personas',
-    body: 'Save the instructions you rely on and apply them to any comparison instead of retyping them.',
-  },
-  {
     title: 'History you can return to',
-    body: 'Every comparison is saved to your account, with analytics on what you ran and how it performed.',
+    body: 'Finished responses are saved to your account so you can reopen and compare them.',
   },
 ]
 
@@ -60,7 +56,7 @@ export default async function PricingPage() {
 
       <section aria-labelledby="how-it-works" className="space-y-4">
         <h2 id="how-it-works" className="text-xl font-semibold">How it works</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {WORKFLOW.map((item) => (
             <Card key={item.title}>
               <CardHeader>

@@ -799,7 +799,7 @@ export default function MultiChatPage() {
                       >
                         {getModelsForProvider(instance.provider).map(model => (
                           <option key={model.id} value={model.id}>
-                            {model.displayName}
+                            {model.displayName}{model.isDeprecated ? ' (legacy)' : ''}
                           </option>
                         ))}
                       </select>

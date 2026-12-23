@@ -136,6 +136,7 @@ export const MODEL_RATES: Readonly<Record<string, TokenRates>> = {
   'claude-2.1': { inputPerMillion: 8.0, outputPerMillion: 24.0 },
 
   // --- Google AI ----------------------------------------------------------
+  'gemini-3.5-flash-lite': { inputPerMillion: 0.3, outputPerMillion: 2.5 },
   'gemini-1.5-pro': { inputPerMillion: 1.25, outputPerMillion: 5.0 },
   'gemini-1.5-flash': { inputPerMillion: 0.075, outputPerMillion: 0.3 },
   'gemini-2.0-flash': { inputPerMillion: 0.1, outputPerMillion: 0.4 },

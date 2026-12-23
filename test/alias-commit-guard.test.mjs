@@ -10,6 +10,7 @@ import {
   verifyHealthyPayload,
   verifyReleasePayload,
   verifyReleaseVersion,
+  verifyRuntimeChecks,
 } from '../scripts/alias-commit-guard.mjs'
 
 const EXPECTED_SHA = '68273ed6082f825299d98c7c3be2e990edc9ec86'
@@ -120,7 +121,12 @@ describe('production alias commit guard', () => {
     })
     expect(fetchImpl).toHaveBeenCalledWith(
       'https://example.com/api/health',
-      expect.objectContaining({ redirect: 'error' })
+      expect.objectContaining({
+        method: 'GET',
+        redirect: 'error',
+        cache: 'no-store',
+        headers: { accept: 'application/json' },
+      })
     )
 
     await expect(
@@ -192,5 +198,54 @@ describe('production alias commit guard', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+
+describe('strict deployment runtime checks', () => {
+  const good = {
+    ...healthyRelease,
+    source: 'health',
+    checks: {
+      database: { status: 'connected', schema: 'current' },
+      rateLimit: { status: 'connected', scope: 'distributed' },
+    },
+    summary: { degradedChecks: [] },
+  }
+
+  it('accepts either supported distributed limiter', () => {
+    for (const mode of ['postgres', 'redis']) {
+      expect(() => verifyRuntimeChecks({
+        ...good,
+        checks: { ...good.checks, rateLimit: { ...good.checks.rateLimit, mode } },
+      })).not.toThrow()
+    }
+  })
+
+  it.each([
+    ['wrong source', { source: 'ready' }, 'runtime health payload'],
+    ['absent checks', { checks: undefined }, 'connected database'],
+    ['unchecked schema', { checks: { ...good.checks, database: { status: 'connected', schema: 'unchecked' } } }, 'current schema'],
+    ['disconnected database', { checks: { ...good.checks, database: { status: 'degraded', schema: 'current' } } }, 'connected database'],
+    ['local limiter', { checks: { ...good.checks, rateLimit: { status: 'memory', scope: 'per-instance' } } }, 'connected distributed rate limiter'],
+    ['disconnected limiter', { checks: { ...good.checks, rateLimit: { status: 'degraded', scope: 'distributed' } } }, 'connected distributed rate limiter'],
+    ['missing summary', { summary: undefined }, 'no degraded checks'],
+    ['degraded component', { summary: { degradedChecks: ['cache'] } }, 'no degraded checks'],
+  ])('rejects a nominally healthy reply with %s', (_name, overrides, message) => {
+    expect(() => verifyRuntimeChecks({ ...good, ...overrides })).toThrow(message)
+  })
+
+  it('enforces runtime checks only when explicitly requested', async () => {
+    const request = (payload, requireRuntimeChecks) => fetchAndVerifyRelease({
+      baseUrl: 'https://example.com',
+      expectedCommitSha: EXPECTED_SHA,
+      expectedVersion: EXPECTED_VERSION,
+      requireRuntimeChecks,
+      fetchImpl: vi.fn().mockResolvedValue(Response.json(payload)),
+    })
+
+    await expect(request(healthyRelease, false)).resolves.toMatchObject({ commitSha: EXPECTED_SHA })
+    await expect(request(healthyRelease, true)).rejects.toThrow('runtime health payload')
+    await expect(request(good, true)).resolves.toMatchObject({ commitSha: EXPECTED_SHA })
   })
 })

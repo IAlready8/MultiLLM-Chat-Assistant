@@ -28,15 +28,22 @@ export type LegalDetails = {
   governingLaw: string | null
 }
 
-export const getLegalDetails = (): LegalDetails => {
-  const email = clean(process.env.SUPPORT_EMAIL, 254)
+export const getLegalDetails = (
+  env?: Record<string, string | undefined>,
+): LegalDetails => {
+  const settings = env ?? process.env
+  const email = clean(settings.SUPPORT_EMAIL, 254)
   return {
-    productName: getAppName(),
-    operatorName: clean(process.env.LEGAL_ENTITY_NAME, 120),
+    productName: env ? getAppName(env.NEXT_PUBLIC_APP_NAME ?? '') : getAppName(),
+    operatorName: clean(settings.LEGAL_ENTITY_NAME, 120),
     contactEmail: email && EMAIL_PATTERN.test(email) ? email : null,
-    governingLaw: clean(process.env.LEGAL_GOVERNING_LAW, 120),
+    governingLaw: clean(settings.LEGAL_GOVERNING_LAW, 120),
   }
 }
+
+/** The product label alone is not a named operator for the paid release. */
+export const hasNamedLegalOperator = ({ operatorName, productName }: LegalDetails): boolean =>
+  Boolean(operatorName && operatorName !== productName)
 
 export const formatLegalDate = (isoDate: string): string => {
   const parsed = new Date(`${isoDate}T00:00:00Z`)

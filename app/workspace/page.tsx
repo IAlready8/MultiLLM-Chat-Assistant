@@ -1,253 +1,180 @@
-import { isDeferredReleasePath } from '@/lib/release-scope'
 import Link from 'next/link'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import {
+  ArrowRight,
+  BarChart3,
+  CreditCard,
+  GitCompareArrows,
+  KeyRound,
+  LifeBuoy,
+  MessagesSquare,
+  Sparkles,
+  Users,
+} from 'lucide-react'
 import { ActivationChecklist } from '@/components/activation-checklist'
-import { getAppName } from '@/lib/app-name'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 
-const coreWorkflowCards = [
+const destinations = [
   {
-    title: 'Start New Chat',
-    description:
-      'Run the same brief with different providers and preserve the thread for later comparison.',
     href: '/multi-chat',
-    cta: 'Go to Multi-Chat',
-    icon: (
-      <>
-        <path d="m12 19-7-7 7-7" />
-        <path d="M19 12H5" />
-      </>
-    ),
+    title: 'Multi-Chat',
+    description:
+      'Send one brief to several AI providers at once and watch every answer stream in.',
+    detail: 'Claude, Gemini, OpenAI and more, side by side',
+    icon: MessagesSquare,
   },
   {
-    title: 'Compare Outputs',
-    description:
-      'Review side-by-side model results and conversation-level differences from saved work.',
     href: '/comparison',
-    cta: 'Open Comparison',
-    icon: (
-      <>
-        <path d="M3 3v18h18" />
-        <path d="m19 9-5 5-4-4-3 3" />
-      </>
-    ),
+    title: 'Comparison',
+    description:
+      'Reopen saved runs and judge the answers against each other, not from memory.',
+    detail: 'Saved history, ready to revisit',
+    icon: GitCompareArrows,
   },
   {
-    title: 'Run AI Roundtable',
-    description:
-      'Stage a multi-agent discussion around one goal and capture how different providers debate and refine the answer.',
-    href: '/ai-roundtable',
-    cta: 'Open AI Roundtable',
-    icon: (
-      <>
-        <circle cx="7" cy="12" r="3" />
-        <circle cx="17" cy="7" r="3" />
-        <circle cx="17" cy="17" r="3" />
-        <path d="M9.5 10.5 14.5 8.5" />
-        <path d="M9.5 13.5 14.5 15.5" />
-      </>
-    ),
-  },
-  {
-    title: 'Build Personas',
-    description:
-      'Create reusable instructions for common client workflows and apply them consistently.',
     href: '/personas',
-    cta: 'Open Personas',
-    icon: (
-      <>
-        <path d="M20 21a8 8 0 0 0-16 0" />
-        <circle cx="12" cy="7" r="4" />
-      </>
-    ),
+    title: 'Personas',
+    description:
+      'Build reusable voices and roles, then run the same brief through each one.',
+    detail: 'Reusable prompts with a point of view',
+    icon: Users,
   },
   {
-    title: 'Review Analytics',
-    description:
-      'Track usage and comparison patterns after teams start saving real work in the app.',
     href: '/analytics',
-    cta: 'View Analytics',
-    icon: (
-      <>
-        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-        <circle cx="12" cy="12" r="3" />
-      </>
-    ),
-  },
-]
-
-const workspaceCards = [
-  {
-    title: 'Plan Goals',
+    title: 'Analytics',
     description:
-      'Break a client objective into tracked milestones and keep execution anchored to one target outcome.',
-    href: '/goal-hub',
-    cta: 'Open Goal Hub',
-    icon: (
-      <>
-        <path d="M12 20V10" />
-        <path d="M18 20V4" />
-        <path d="M6 20v-4" />
-      </>
-    ),
+      'See which providers and models you actually use, and how your allowance is tracking.',
+    detail: 'Usage, models and monthly allowance',
+    icon: BarChart3,
   },
   {
-    title: 'Run Pipeline',
-    description:
-      'Move saved work through staged review steps when a deliverable needs a more formal handoff path.',
-    href: '/pipeline',
-    cta: 'Open Pipeline',
-    icon: (
-      <>
-        <rect x="3" y="5" width="6" height="14" rx="1" />
-        <rect x="15" y="5" width="6" height="14" rx="1" />
-        <path d="M9 12h6" />
-      </>
-    ),
-  },
-  {
-    title: 'Configure Settings',
-    description:
-      'Manage provider connections, account defaults, and environment behavior without leaving the workspace.',
     href: '/settings',
-    cta: 'Open Settings',
-    icon: (
-      <>
-        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-        <circle cx="12" cy="12" r="3" />
-      </>
-    ),
+    title: 'Settings & API keys',
+    description:
+      'Connect your own provider keys. They are encrypted at rest and never shown back in full.',
+    detail: 'Bring your own keys, stay in control',
+    icon: KeyRound,
   },
-]
+  {
+    href: '/billing',
+    title: 'Billing & plan',
+    description:
+      'Check your plan, allowance and subscription state in one place.',
+    detail: 'Free today, paid when it opens',
+    icon: CreditCard,
+  },
+  {
+    href: '/support',
+    title: 'Support',
+    description:
+      'Get help, export your data, or manage your account without digging through menus.',
+    detail: 'Help, export and account controls',
+    icon: LifeBuoy,
+  },
+] as const
 
-export default function Home() {
+const steps = [
+  ['1', 'Write one brief', 'The question, draft or decision you want tested.'],
+  ['2', 'Pick your providers', 'Choose the models and personas that should answer it.'],
+  ['3', 'Compare and keep it', 'Answers stream in together and save for later.'],
+] as const
+
+export default function WorkspacePage() {
   return (
-    <div className="relative flex min-h-[calc(100vh-64px)] flex-col items-center justify-center py-8">
-      {/* Enhanced ambient accents */}
-      <div className="ambient-orb ambient-orb--left" aria-hidden="true" />
-      <div className="ambient-orb ambient-orb--right" aria-hidden="true" />
-
-      <section className="mb-10 px-4 text-center" aria-labelledby="home-hero-title">
-        <h1 id="home-hero-title" className="heading-underline text-4xl md:text-5xl font-bold mb-6">
-          <span className="rainbow-text">{getAppName()}</span>
-        </h1>
-        <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-          Compare provider outputs, reuse personas, preserve conversation history, and improve repeatable client deliverables.
+    <div className="container mx-auto max-w-6xl space-y-10 px-4 py-10">
+      <header className="space-y-5">
+        <p className="flex items-center gap-2 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          ManyOne workspace
         </p>
-      </section>
-
-      <div className="mb-10">
-        <Link
-          href="/settings"
-          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground px-4 py-2 rounded-full border border-border bg-card/60 backdrop-blur-sm smooth-transition rainbow-outline-hover"
-        >
-          <span className="mr-2 h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
-          New: OpenRouter free models now available
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-2">
-            <path d="M5 12h14"/>
-            <path d="m12 5 7 7-7 7"/>
-          </svg>
-        </Link>
-      </div>
-
-      <ActivationChecklist />
-
-      <section
-        className="w-full max-w-7xl px-4"
-        aria-labelledby="home-core-workflow-title"
-      >
-        <div className="mb-5 flex flex-col gap-2 text-center md:text-left">
-          <h2 id="home-core-workflow-title" className="text-2xl font-semibold">
-            Core Workflow
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Follow the checklist first, then move through the core workspace below.
+        <div className="max-w-3xl space-y-3">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            One brief. Every angle.
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            Run the same prompt across the AI providers you connect, compare
+            the answers side by side, and come back to the whole run whenever
+            you need it.
           </p>
         </div>
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <div className="rounded-lg border p-4">
+            <dt className="font-semibold">Up to 4 models</dt>
+            <dd className="text-muted-foreground">
+              in a single comparison run
+            </dd>
+          </div>
+          <div className="rounded-lg border p-4">
+            <dt className="font-semibold">Your keys, encrypted</dt>
+            <dd className="text-muted-foreground">
+              providers bill you directly
+            </dd>
+          </div>
+          <div className="rounded-lg border p-4">
+            <dt className="font-semibold">Saved automatically</dt>
+            <dd className="text-muted-foreground">
+              reopen any run from Comparison
+            </dd>
+          </div>
+        </dl>
+      </header>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {coreWorkflowCards.filter(card => !isDeferredReleasePath(card.href)).map(card => (
-            <Card
-              key={card.href}
-              className="flex flex-col glass-card rainbow-outline-hover smooth-transition hover:-translate-y-1"
-            >
-              <CardHeader>
-                <div className="feature-icon-chip p-3 rounded-lg w-fit mb-4">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    {card.icon}
-                  </svg>
-                </div>
-                <CardTitle>{card.title}</CardTitle>
-                <CardDescription>{card.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-grow items-end">
-                <Button className="w-full glass-button" asChild>
-                  <Link href={card.href}>{card.cta}</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+      <section aria-labelledby="workspace-destinations" className="space-y-4">
+        <h2 id="workspace-destinations" className="text-xl font-semibold">
+          Everything in your workspace
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {destinations.map(destination => {
+            const Icon = destination.icon
+            return (
+              <Link key={destination.href} href={destination.href} className="group">
+                <Card className="h-full transition-colors group-hover:border-primary/60 group-focus-visible:border-primary">
+                  <CardHeader className="space-y-3">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                    <CardTitle className="flex items-center justify-between gap-2">
+                      {destination.title}
+                      <ArrowRight
+                        className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </CardTitle>
+                    <CardDescription>{destination.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="text-sm font-medium">
+                    {destination.detail}
+                  </CardContent>
+                </Card>
+              </Link>
+            )
+          })}
         </div>
       </section>
 
-      <section
-        className="mt-10 w-full max-w-7xl px-4"
-        aria-labelledby="home-workspace-surfaces-title"
-      >
-        <div className="mb-5 flex flex-col gap-2 text-center md:text-left">
-          <h2 id="home-workspace-surfaces-title" className="text-2xl font-semibold">
-            Full Workspace
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Keep the broader planning and handoff surfaces visible when the job needs more than the core comparison loop.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {workspaceCards.filter(card => !isDeferredReleasePath(card.href)).map(card => (
-            <Card
-              key={card.href}
-              className="flex flex-col glass-card rainbow-outline-hover smooth-transition hover:-translate-y-1"
-            >
-              <CardHeader>
-                <div className="feature-icon-chip p-3 rounded-lg w-fit mb-4">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    {card.icon}
-                  </svg>
-                </div>
-                <CardTitle>{card.title}</CardTitle>
-                <CardDescription>{card.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-grow items-end">
-                <Button className="w-full glass-button" asChild>
-                  <Link href={card.href}>{card.cta}</Link>
-                </Button>
-              </CardContent>
-            </Card>
+      <section aria-labelledby="how-it-works" className="space-y-4">
+        <h2 id="how-it-works" className="text-xl font-semibold">
+          How it works
+        </h2>
+        <ol className="grid gap-4 md:grid-cols-3">
+          {steps.map(([number, title, body]) => (
+            <li key={number} className="rounded-lg border p-5">
+              <p className="text-3xl font-bold">{number}</p>
+              <h3 className="mt-2 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+            </li>
           ))}
-        </div>
+        </ol>
+      </section>
+
+      <section aria-labelledby="next-step" className="space-y-4">
+        <h2 id="next-step" className="text-xl font-semibold">
+          Your next step
+        </h2>
+        <ActivationChecklist />
       </section>
     </div>
   )

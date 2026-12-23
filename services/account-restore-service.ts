@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { ACCOUNT_ARCHIVE_MAX_CONVERSATIONS, ACCOUNT_ARCHIVE_MAX_MESSAGES } from '@/lib/account-archive-limits'
-import type { Conversation, Message } from '@/types/prisma'
+import type { Conversation, Message, PrismaClient } from '@/types/prisma'
 import prisma from '@/lib/prisma'
 import { LlmRequestError } from '@/lib/llm-request'
 
@@ -27,7 +27,7 @@ const uuid = (value: string) => {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
 }
 
-export async function restoreAccountHistory(userId: string, value: unknown) {
+export function prepareAccountHistoryRestore(userId: string, value: unknown) {
   const parsed = archiveSchema.safeParse(value)
   if (!parsed.success) throw new LlmRequestError('Invalid archive. Restore supports version 1, up to 500 conversations and 5,000 messages.', 400, 'INVALID_ARCHIVE')
   const { conversations, messages } = parsed.data
@@ -46,7 +46,7 @@ export async function restoreAccountHistory(userId: string, value: unknown) {
   // Export timestamps do not change archive identity. Imported records never overwrite originals.
   const archiveId = digest(JSON.stringify({ conversations, messages }))
   const targetId = (id: string) => `archive_${digest(JSON.stringify([userId, archiveId, id]))}`
-  return prisma.$transaction(async tx => {
+  return async (tx: PrismaClient) => {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${`account-restore:${userId}`}, 0))`
     const existing = await tx.conversation.findMany({ where: { userId, id: { in: conversations.map(item => targetId(item.id)) } }, select: { id: true } })
     const restored = new Set(existing.map(item => item.id))
@@ -86,5 +86,9 @@ export async function restoreAccountHistory(userId: string, value: unknown) {
       await tx.message.createMany({ data: newMessages.slice(offset, offset + 500) })
     }
     return { createdConversations: newConversations.length, createdMessages: newMessages.length, skippedConversations: restored.size }
-  }, { timeout: 20_000 })
+  }
+}
+
+export async function restoreAccountHistory(userId: string, value: unknown) {
+  return prisma.$transaction(prepareAccountHistoryRestore(userId, value), { timeout: 20_000 })
 }

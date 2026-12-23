@@ -1,6 +1,12 @@
 # Handoff Index
 
-## Quick Start
+## Current V1
+
+Use the [V1 launch gates](../docs/releases/V1_LAUNCH_GATES.md) and
+[release status](RELEASE_STATUS.md) for launch decisions. Paid signup is closed;
+the March test-mode evidence below does not establish live billing readiness.
+
+## Historical March handoff
 - Release baseline: `main` at `57fa76861a7790f399586c27d297a0cb7e36951a`
 - Release runtime tag: `handoff-baseline-2026-03-09` -> `8e9e49794a72b534dfd54138e4bdf73581c7fb1c`
 - Production URL: `https://multi-llm-chat-assistant.vercel.app`

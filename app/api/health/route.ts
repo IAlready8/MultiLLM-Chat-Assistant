@@ -62,9 +62,22 @@ async function probeDatabase(): Promise<{
       (async () => {
         await prisma.$queryRaw`SELECT 1`
         progress.stage = 'schema'
-        // Zero-row read of columns that every authenticated request depends on.
-        // It fails only when a required migration has not been applied.
-        await prisma.$queryRaw`SELECT "role", "passwordVersion", "deletionRequestedAt" FROM "User" LIMIT 0`
+        // Verify the tables used by enabled production restores in the same
+        // zero-row round trip. Flag-off rollback and ordinary previews do not
+        // require the separately applied archive storage migration.
+        if (process.env.VERCEL_ENV === 'production' && process.env.ARCHIVE_RESTORE_ENABLED === 'true') {
+          await prisma.$queryRaw`
+            SELECT u."role", u."passwordVersion", u."deletionRequestedAt",
+                   a.id, a."userId", a."totalBytes", a."expiresAt", a.receipt,
+                   p."uploadId", p."partIndex", p.bytes
+            FROM "User" AS u
+            CROSS JOIN public."ArchiveRestoreUpload" AS a
+            CROSS JOIN public."ArchiveRestorePart" AS p
+            LIMIT 0
+          `
+        } else {
+          await prisma.$queryRaw`SELECT "role", "passwordVersion", "deletionRequestedAt" FROM "User" LIMIT 0`
+        }
       })(),
       DATABASE_PROBE_TIMEOUT_MS,
     )
