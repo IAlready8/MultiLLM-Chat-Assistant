@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), rate: vi.fn(), restore: vi.fn(), invalidate: vi.fn() }))
 vi.mock('@/lib/api-auth', () => ({ getAuthenticatedUser: mocks.auth }))
 vi.mock('@/lib/rate-limit', () => ({ checkAndConsume: mocks.rate }))
-vi.mock('@/services/account-restore-service', () => ({ ACCOUNT_RESTORE_MAX_BYTES: 3 * 1024 * 1024, restoreAccountHistory: mocks.restore }))
+vi.mock('@/services/account-restore-service', () => ({ restoreAccountHistory: mocks.restore }))
 vi.mock('@/lib/api-read-cache', () => ({ apiReadCacheKey: (_route: string, userId: string) => userId, invalidateApiReadCache: mocks.invalidate }))
 import { POST } from '@/app/api/account/restore/route'
 beforeEach(() => {

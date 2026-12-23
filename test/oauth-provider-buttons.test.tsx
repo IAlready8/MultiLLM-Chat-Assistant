@@ -48,7 +48,23 @@ describe('OAuthProviderButtons', () => {
 
     expect(mockSignIn).toHaveBeenCalledWith('google', {
       callbackUrl: '/settings',
-    })
+    }, { prompt: 'select_account' })
+  })
+
+  it('helps users recover from an account-link conflict without changing account linking', async () => {
+    mockGetProviders.mockResolvedValue({ google: { id: 'google', name: 'Google', type: 'oauth' } })
+    render(<OAuthProviderButtons callbackUrl="/" errorCode="OAuthAccountNotLinked" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/use your original method, or choose another Google account/i)
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
+  })
+
+  it('omits unknown error query values and leaves other provider requests unchanged', async () => {
+    mockGetProviders.mockResolvedValue({ github: { id: 'github', name: 'GitHub', type: 'oauth' } })
+    render(<OAuthProviderButtons callbackUrl="/" errorCode="unrecognized-value" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with GitHub' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('unrecognized-value')).not.toBeInTheDocument()
+    expect(mockSignIn).toHaveBeenCalledWith('github', { callbackUrl: '/' })
   })
 
   it('explains when no account-creation provider is configured', async () => {

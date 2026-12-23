@@ -1,3 +1,6 @@
+import { getLegalDetails, hasNamedLegalOperator } from '@/lib/legal'
+import { RELEASE_OFFER } from '@/lib/release-offer'
+
 /**
  * Operator-facing launch checks: configuration that the app can run without,
  * but that a public, paid release should not ship without. Reported on the
@@ -19,8 +22,6 @@ type Env = Record<string, string | undefined>
 
 const has = (value: string | undefined): boolean => Boolean(value?.trim())
 
-const EMAIL_PATTERN = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/
-
 type Limits = { FREE: number | null; PRO: number | null; ENTERPRISE: number | null }
 
 const parseLimits = (raw: string): Limits | null => {
@@ -39,21 +40,26 @@ const parseLimits = (raw: string): Limits | null => {
   }
 }
 
-export const getLaunchReadiness = (env: Env = process.env): LaunchReadiness => {
+export const getLaunchReadiness = (configuration?: Env): LaunchReadiness => {
+  const env = configuration ?? process.env
   const findings: LaunchFinding[] = []
 
   const checkoutEnabled =
     has(env.STRIPE_SECRET_KEY) && has(env.STRIPE_PRO_PRICE_ID)
   const rawLimits = env.LLM_MONTHLY_REQUEST_LIMITS?.trim()
 
+  const production = env.NODE_ENV === 'production'
+  if (production && !rawLimits) {
+    findings.push({ id: 'plan-limits-required', severity: 'error', message: 'Production requires explicit finite generation allowances before requests can run.' })
+  }
   if (rawLimits) {
     const limits = parseLimits(rawLimits)
-    if (!limits) {
+    if (!limits || (production && (Object.values(limits).some(value => value === null) || limits.FREE !== RELEASE_OFFER.limits.FREE || limits.PRO !== RELEASE_OFFER.limits.PRO))) {
       findings.push({
         id: 'plan-limits-invalid',
         severity: 'error',
         message:
-          'LLM_MONTHLY_REQUEST_LIMITS is not valid. Generation requests are refused until it is fixed or removed.',
+          'LLM_MONTHLY_REQUEST_LIMITS is not valid. Production requires finite caps with Free 50 and Pro 2,000. Correct the configuration before generation requests can run.',
       })
     } else if (checkoutEnabled) {
       const proIsBetter =
@@ -85,8 +91,8 @@ export const getLaunchReadiness = (env: Env = process.env): LaunchReadiness => {
     })
   }
 
-  const supportEmail = env.SUPPORT_EMAIL?.trim()
-  if (!supportEmail || !EMAIL_PATTERN.test(supportEmail)) {
+  const legal = getLegalDetails(configuration)
+  if (!legal.contactEmail) {
     findings.push({
       id: 'no-contact-address',
       severity: 'warning',
@@ -95,12 +101,18 @@ export const getLaunchReadiness = (env: Env = process.env): LaunchReadiness => {
     })
   }
 
-  if (!has(env.LEGAL_ENTITY_NAME)) {
+  if (!legal.operatorName) {
     findings.push({
       id: 'no-operator-name',
       severity: 'warning',
       message:
         'LEGAL_ENTITY_NAME is not set. The Terms and Privacy pages do not name who operates the service.',
+    })
+  } else if (!hasNamedLegalOperator(legal)) {
+    findings.push({
+      id: 'operator-name-is-product-name',
+      severity: 'warning',
+      message: 'LEGAL_ENTITY_NAME matches the product name. Set the legal person or organization that operates the service before opening paid signups.',
     })
   }
 

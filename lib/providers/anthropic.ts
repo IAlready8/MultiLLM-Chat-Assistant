@@ -1,3 +1,4 @@
+import { getDefaultModel } from '@/lib/model-catalog'
 import { isModernClaude } from '@/lib/model-contract'
 import { providerSignal } from './util'
 /**
@@ -13,7 +14,7 @@ import type {
 import { throwUpstreamError, requireBody, parseSSEStream } from './util'
 import { getProviderBaseUrl, providerFetch } from '@/lib/provider-endpoint'
 
-const DEFAULT_MODEL = 'claude-3-sonnet-20240229'
+const DEFAULT_MODEL = getDefaultModel('anthropic')
 const ANTHROPIC_VERSION = '2023-06-01'
 const TIMEOUT_MS = 60_000
 

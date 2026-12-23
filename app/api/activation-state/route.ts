@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/api-auth'
-import { getUserProviderConfigCount } from '@/lib/api-key-service'
-import { PersonaService } from '@/services/persona-service.db'
+import { getUserProviderConfigs } from '@/lib/api-key-service'
+import { isProviderOperational } from '@/lib/provider-registry'
 import { ConversationService } from '@/services/conversation-service.db'
 
 export async function GET() {
@@ -10,20 +10,15 @@ export async function GET() {
   const { user } = authCheck
 
   try {
-    const [configuredProviders, personas, comparisonReadyConversations] =
-      await Promise.all([
-        getUserProviderConfigCount(user.id),
-        PersonaService.getPersonaCountByUserId(user.id),
-        ConversationService.getComparisonReadyConversationCountByUserId(user.id),
-      ])
+    const [configs, savedComparisons] = await Promise.all([
+      getUserProviderConfigs(user.id),
+      ConversationService.getSavedBriefComparisonCountByUserId(user.id),
+    ])
 
-    const response = NextResponse.json({
-      configuredProviders,
-      personas,
-      comparisonReadyConversations,
-    })
-    response.headers.set('Cache-Control', 'no-store')
-    return response
+    return NextResponse.json({
+      configuredProviders: new Set(configs.map(config => config.provider).filter(isProviderOperational)).size,
+      savedComparisons,
+    }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('Failed to load activation state:', error)
     return NextResponse.json(

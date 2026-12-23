@@ -575,39 +575,35 @@ describe('ConversationService DB fallback', () => {
     }
   })
 
-  it('counts weekly saved brief comparisons from assistant fallback messages only', async () => {
+  it('counts only saved prompts answered by two distinct providers', async () => {
     const { ConversationService } = await loadService()
-    const now = new Date()
-    const since = new Date(now.getTime() - 60 * 60 * 1000)
-
-    const created = await ConversationService.createConversation(
-      'user-1',
-      'Weekly metric check',
-      [
-        {
-          role: 'user',
-          content: 'user prompt with provider metadata',
-          provider: 'openai',
-          model: 'gpt-4.1',
-        },
-      ]
-    )
+    const since = new Date(Date.now() - 60_000)
+    const created = await ConversationService.createConversation('user-1', 'A brief', [
+      { role: 'user', content: 'first brief', clientId: 'turn-a' },
+      { role: 'user', content: 'different brief', clientId: 'turn-b' },
+    ])
+    const answer = (provider: string, turnId: string, content = 'reply', generationStatus = 'complete') =>
+      ({ provider, turnId, content, generationStatus, role: 'assistant' as const })
+    const count = () => ConversationService.getWeeklySavedBriefComparisonCountByUserId('user-1', since)
 
     await ConversationService.addMessages(created.id, 'user-1', [
-      {
-        role: 'assistant',
-        content: 'assistant answer',
-        provider: 'openai',
-        model: 'gpt-4.1',
-      },
+      answer('openai', 'turn-a'),
+      answer('OPENAI', 'turn-a'),
+      answer('anthropic', 'turn-b'),
+      answer('anthropic', 'turn-a', 'partial', 'interrupted'),
+      answer('googleai', 'turn-a', '   '),
+      answer('openai', 'orphan-turn'),
+      answer('anthropic', 'orphan-turn'),
     ])
+    expect(await count()).toBe(0)
 
-    const count =
-      await ConversationService.getWeeklySavedBriefComparisonCountByUserId(
-        'user-1',
-        since
-      )
-
-    expect(count).toBe(1)
+    await ConversationService.addMessages(created.id, 'user-1', [
+      answer('anthropic', 'turn-a'),
+      answer('googleai', 'turn-a'),
+      answer('openai', 'turn-b'),
+    ])
+    expect(await count()).toBe(1)
+    expect(await ConversationService.getWeeklySavedBriefComparisonCountByUserId('user-2', since)).toBe(0)
+    expect(await ConversationService.getWeeklySavedBriefComparisonCountByUserId('user-1', new Date(Date.now() + 60_000))).toBe(0)
   })
 })

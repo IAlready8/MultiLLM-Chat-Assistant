@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/use-toast'
 
 type OAuthProviderButtonsProps = {
   callbackUrl: string
+  errorCode?: string | null
 }
 
 const GoogleIcon = () => (
@@ -35,6 +36,21 @@ const GoogleIcon = () => (
   </svg>
 )
 
+const getProviderErrorMessage = (code?: string | null) => {
+  switch (code) {
+    case 'OAuthAccountNotLinked':
+      return 'This email already has an account with a different sign-in method. Use your original method, or choose another Google account.'
+    case 'OAuthSignin':
+    case 'OAuthCallback':
+    case 'OAuthCreateAccount':
+    case 'Callback':
+    case 'AccessDenied':
+      return 'The provider sign-in did not complete. Try again or use another sign-in method.'
+    default:
+      return null
+  }
+}
+
 const ProviderIcon = ({ providerId }: { providerId: string }) => {
   if (providerId === 'google') return <GoogleIcon />
   if (providerId === 'github') {
@@ -45,6 +61,7 @@ const ProviderIcon = ({ providerId }: { providerId: string }) => {
 
 export function OAuthProviderButtons({
   callbackUrl,
+  errorCode,
 }: OAuthProviderButtonsProps) {
   const [providers, setProviders] = useState<ClientSafeProvider[] | null>(null)
   const [activeProvider, setActiveProvider] = useState<string | null>(null)
@@ -82,7 +99,11 @@ export function OAuthProviderButtons({
   const handleSignIn = async (provider: ClientSafeProvider) => {
     setActiveProvider(provider.id)
     try {
-      await signIn(provider.id, { callbackUrl })
+      if (provider.id === 'google') {
+        await signIn(provider.id, { callbackUrl }, { prompt: 'select_account' })
+      } else {
+        await signIn(provider.id, { callbackUrl })
+      }
     } catch (error) {
       console.error(`Failed to start ${provider.name} sign-in:`, error)
       toast({
@@ -127,24 +148,33 @@ export function OAuthProviderButtons({
     )
   }
 
+  const providerError = getProviderErrorMessage(errorCode)
+
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {providers.map((provider) => (
-        <Button
-          key={provider.id}
-          type="button"
-          variant="outline"
-          disabled={activeProvider !== null}
-          onClick={() => handleSignIn(provider)}
-        >
-          {activeProvider === provider.id ? (
-            <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <ProviderIcon providerId={provider.id} />
-          )}
-          Continue with {provider.name}
-        </Button>
-      ))}
+    <div className="space-y-2">
+      {providerError && (
+        <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
+          {providerError}
+        </p>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {providers.map((provider) => (
+          <Button
+            key={provider.id}
+            type="button"
+            variant="outline"
+            disabled={activeProvider !== null}
+            onClick={() => handleSignIn(provider)}
+          >
+            {activeProvider === provider.id ? (
+              <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <ProviderIcon providerId={provider.id} />
+            )}
+            Continue with {provider.name}
+          </Button>
+        ))}
+      </div>
     </div>
   )
 }

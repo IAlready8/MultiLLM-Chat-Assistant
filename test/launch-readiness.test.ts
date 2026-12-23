@@ -68,6 +68,15 @@ describe('getLaunchReadiness', () => {
     expect(ids({ ...ready, GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined, GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'secret' })).toEqual([])
   })
 
+  it.each([
+    { LEGAL_ENTITY_NAME: 'ManyOne' },
+    { LEGAL_ENTITY_NAME: '  Example Workspace  ', NEXT_PUBLIC_APP_NAME: 'Example Workspace' },
+  ])('warns when the operator is only the product label: %j', (names) => {
+    const result = getLaunchReadiness({ ...ready, ...names })
+    expect(result.status).toBe('warning')
+    expect(result.findings.map((finding) => finding.id)).toEqual(['operator-name-is-product-name'])
+  })
+
   it('never includes a configured secret value in a finding', () => {
     const text = JSON.stringify(getLaunchReadiness({ ...ready, STRIPE_WEBHOOK_SECRET: '', LLM_MONTHLY_REQUEST_LIMITS: 'sk_test_value' }))
     expect(text).not.toContain('sk_test_value')
@@ -84,4 +93,12 @@ describe('describePlanAllowance', () => {
     expect(describePlanAllowance('PRO', null)).toBeNull()
     expect(describePlanAllowance('PRO', undefined)).toBeNull()
   })
+})
+
+it('reports production quota enforcement failures as release errors', () => {
+  expect(getLaunchReadiness({ NODE_ENV: 'production' }).findings).toContainEqual(expect.objectContaining({ id: 'plan-limits-required', severity: 'error' }))
+  for (const limits of ['{"FREE":50,"PRO":2000,"ENTERPRISE":null}', '{"FREE":1,"PRO":2,"ENTERPRISE":0}']) {
+    expect(getLaunchReadiness({ NODE_ENV: 'production', LLM_MONTHLY_REQUEST_LIMITS: limits }).findings).toContainEqual(expect.objectContaining({ id: 'plan-limits-invalid', severity: 'error' }))
+  }
+  expect(getLaunchReadiness({ NODE_ENV: 'production', LLM_MONTHLY_REQUEST_LIMITS: '{"FREE":50,"PRO":2000,"ENTERPRISE":0}' }).findings.some(f => f.id.startsWith('plan-limits-'))).toBe(false)
 })

@@ -195,7 +195,8 @@ test.describe('Comparison flow', () => {
       timeout: 60_000,
     })
 
-    await expect(page.getByText('Loading model metrics...')).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Response Comparison' })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('tab', { name: 'Model Metrics' }).click()
     await expect(page.getByRole('heading', { name: 'Model Comparison' })).toBeVisible()
     await expect(page.getByText('Live data')).toBeVisible()
     await expect(

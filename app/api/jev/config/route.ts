@@ -1,3 +1,4 @@
+import { isDeferredReleasePath, deferredReleaseResponse } from '@/lib/release-scope'
 import { NextResponse } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/api-auth'
 import {
@@ -5,8 +6,11 @@ import {
   getUserProviderConfigs,
   hasValidApiKey,
 } from '@/lib/api-key-service'
+import { LlmRequestError, readBoundedJson } from '@/lib/llm-request'
 import prisma from '@/lib/prisma'
 import { enforceWorkspaceWriteLimit } from '@/lib/route-rate-limit'
+
+const MAX_CONFIG_BODY_BYTES = 4_096
 
 // Manual validation (zod schema triggers false-positive redaction in tooling)
 const parseConfigBody = (body: unknown): { token?: string; enabled: boolean } | null => {
@@ -28,6 +32,7 @@ const parseConfigBody = (body: unknown): { token?: string; enabled: boolean } | 
 export async function GET() {
   const authCheck = await getAuthenticatedUser()
   if (authCheck instanceof NextResponse) return authCheck
+  if (isDeferredReleasePath('/api/jev')) return deferredReleaseResponse()
   const { user } = authCheck
 
   try {
@@ -64,14 +69,19 @@ export async function GET() {
 export async function PUT(request: Request) {
   const authCheck = await getAuthenticatedUser()
   if (authCheck instanceof NextResponse) return authCheck
+  if (isDeferredReleasePath('/api/jev')) return deferredReleaseResponse()
   const { user } = authCheck
   const writeLimited = await enforceWorkspaceWriteLimit(user.id)
   if (writeLimited) return writeLimited
 
   let body: unknown
   try {
-    body = await request.json()
-  } catch {
+    // The body is a boolean plus an optional key of at most 200 characters.
+    body = await readBoundedJson(request, MAX_CONFIG_BODY_BYTES)
+  } catch (error) {
+    if (error instanceof LlmRequestError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status })
+    }
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
@@ -122,6 +132,7 @@ export async function PUT(request: Request) {
 export async function DELETE() {
   const authCheck = await getAuthenticatedUser()
   if (authCheck instanceof NextResponse) return authCheck
+  if (isDeferredReleasePath('/api/jev')) return deferredReleaseResponse()
   const { user } = authCheck
   const writeLimited = await enforceWorkspaceWriteLimit(user.id)
   if (writeLimited) return writeLimited
