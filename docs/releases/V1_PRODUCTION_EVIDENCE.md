@@ -14,7 +14,8 @@ app's own Settings page by the key owner.
 | --- | --- | --- |
 | Production commit | `6cca87049114a61826d3b7dd9eda8974defdc741` (`6cca870`, PR #240) | `/api/health` at 2026-12-14T12:15:26Z: `status=healthy`, DB connected, schema current, rate limit distributed |
 | Production deployment | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (READY, target production) | Vercel deployments list, 2026-12-14 |
-| Production after #252 and #256 | `2245951` (dependency security patches: vite 7.3.8, ws 8.23.3, mysql2, semver). Section 4 must run on `2245951` or a later commit with the same app code. Rollback target: `dpl_ADw9gC78PBzRm3aUP9uYrqHG3Khd` (`4b49bee`). | Deployment `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`; canonical domain switched 2026-12-23T18:45:18Z; `/api/health` at 18:46:18Z: `healthy`, commit `2245951`, DB connected, schema current, `alertLevel=none` |
+| **Current candidate: production after #210** | `871fa5edfaff95ce6dda1d5c09627032a901cf7f` (`871fa5e`, docs and PR template only, app code identical to `2245951`). Merged 2026-12-23T22:44:28Z on head `b1b22b9` with every check green. | Deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, success 22:52:33Z. `/api/health` on the canonical domain at 22:53:24Z: `healthy`, commit `871fa5e`, DB connected, schema current, rate limit distributed, `alertLevel=none`. All main CI jobs green |
+| Production after #252 and #256 | `2245951` (dependency security patches: vite 7.3.8, ws 8.23.3, mysql2, semver). Section 4 must run on `2245951` or a later commit with the same app code. Rollback target: see section 2. | Deployment `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`; canonical domain switched 2026-12-23T18:45:18Z; `/api/health` at 18:46:18Z: `healthy`, commit `2245951`, DB connected, schema current, `alertLevel=none` |
 | Production after #251 | `4b49bee` (PR #251, workspace dashboard home: `app/workspace/page.tsx` plus a test). This is new app code, so section 4 must run on `4b49bee` or later. | `/api/health` on the canonical domain at 2026-12-16T19:39:16Z: `healthy`, commit `4b49bee`, DB connected, schema current, `alertLevel=none` |
 | Production after #246 | `4e6da7d`, deployment `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS`, Ready 2026-12-14T13:09:25Z | Canonical domain moved to it at 13:14:21Z (about 5 minutes after Ready; the domain lags new deployments). `/api/health` on the canonical domain at 13:16:10Z: `healthy`, commit `4e6da7d`, DB connected, schema current, `alertLevel=none` |
 | Exposed providers | OpenAI, Claude (Anthropic), Google AI | `/api/health` `checks.providers`, 2026-12-14T12:15:26Z |
@@ -25,8 +26,8 @@ app's own Settings page by the key owner.
 
 | Field | Value |
 | --- | --- |
-| Rollback target (first) | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6`, commit `6cca870` (PR #240, the last app-code change), built 2026-12-14T10:04:32Z, after `LEGAL_ENTITY_NAME` was set. Production moved to `4e6da7d` (PR #246, workflow and docs only), so this is the nearest rollback with identical app code. |
-| Rollback target (second) | `dpl_5yyVTWVBuv3QQik6WRfQvHxzjLPv`, commit `7d8aa12`, created 2026-12-14T09:10:59Z by the owner's redeploy after `LEGAL_ENTITY_NAME` was set. Vercel marks it `isRollbackCandidate=true`. |
+| Rollback target (current) | `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`, commit `2245951` (PR #256), same app code as `871fa5e`. Vercel reports `isRollbackCandidate=true` (deployments list, 2026-12-23T22:53Z). Its own `/terms` page returned 200 and named Daniel Frydenberg when fetched on 2026-12-23, so a rollback keeps the legal name. Re-check this row after every later merge: Vercel only offers recent production builds. |
+| No longer rollback candidates | `dpl_ADw9gC78PBzRm3aUP9uYrqHG3Khd` (`4b49bee`), `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS` (`4e6da7d`) and `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (`6cca870`): Vercel reports `isRollbackCandidate=false` for all three (2026-12-23T22:53Z). Earlier versions of this pack named them as targets. |
 | Do not use | `dpl_H43CaSaDUncWRauzPa4UnLDGVpSu` (same commit `7d8aa12`, built 2026-12-12T18:31:45Z, before `LEGAL_ENTITY_NAME` existed). |
 | Caveat | Vercel instant rollback reuses the old build. Server-rendered pages read environment variables at request time, so the legal name should render after rollback, but this has not been executed. After any rollback, check `/terms` and `/privacy` name the operator before treating it as complete. Rollback also returns Claude/Gemini to the pre-#240 model defaults. |
 
@@ -64,9 +65,12 @@ break a cap.
 | Date (UTC) | Test | Provider / model | Calls | Actual cost (provider billing page) | Running total | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | owner to record | owner to record | owner to record | owner to record |
-| | OpenAI stream + Stop + comparison (section 4) | openai `gpt-4o-mini`, anthropic haiku | max 4 planned | | | |
+| | OpenAI stream + Stop, then one three-vendor comparison (section 4) | openai `gpt-4o-mini` x3, anthropic haiku x1, googleai flash-lite x1 | 5 planned | | | |
 
-Planned spend for section 4: at most 4 calls. Worst case with the allowed models: 3 `gpt-4o-mini` calls (under USD 0.003 each) plus 1 Claude Haiku comparison leg (under USD 0.021), under USD 0.03 total.
+Planned spend for section 4: 5 calls, of which 3 are OpenAI (limit 4). Worst
+case: 3 x USD 0.003 + USD 0.021 + USD 0.011 = under USD 0.041 in total, and
+under USD 0.01 for OpenAI. The Settings key test only lists models
+(`lib/provider-key-test.ts`, `GET /v1/models`), so it is not a generation.
 
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
 
@@ -82,22 +86,34 @@ for those legacy accounts is **not claimed by V1 and not tested here: UNKNOWN**.
 | --- | --- | --- | --- | --- |
 | 4.1 | A: Create account via `/auth/register` with Google | lands signed in, new workspace | | |
 | 4.2 | A: sign out, sign in again | same workspace returns | | |
-| 4.3 | A: add OpenAI key in Settings, test key | key test passes; key shown masked only | | |
-| 4.4 | A: one streamed `gpt-4o-mini` reply | text streams in; usage counter rises by 1 | | |
+| 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, press Test on each | each key shows as connected; saved keys are not shown back | | |
+| 4.4 | A: `/multi-chat`, only OpenAI active, model switched to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` rises by 1 | | |
 | 4.5 | A: start a second reply, press Stop | stream stops; attempt still counted | | |
-| 4.6 | A: one brief to OpenAI + Claude, reload, reopen | both answers saved and shown after reload | | |
+| 4.6 | A: one brief to GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, reload the page, reopen the conversation | three answers saved and still shown after reload; count rises by 3 | | |
 | 4.7 | A: open `/api/conversations`, note one conversation `id` | JSON list shown | | |
 | 4.8 | B: create account, open `/api/conversations/<A id>` | HTTP 404 "Conversation not found"; B's list is empty | | |
-| 4.9 | A: Settings, export data | file downloads; contains conversations, no key values | | |
-| 4.10 | A and B: Settings, delete account | sign-out; sign in again creates an empty new account | | |
+| 4.9 | A: Settings, Advanced: "Download account data", then "Download conversation archive" with a throwaway password, then open that archive | JSON downloads and contains no key values; the archive opens and shows the conversations (conversations are exported only in the encrypted archive, not in the JSON) | | |
+| 4.10 | A and B: `/account/deletion`, verify again with Google, type DELETE MY ACCOUNT, confirm. Then A signs in once more and deletes that new account too | signed out after deletion; signing in again gives an empty new account; no throwaway account is left at the end | | |
 | 4.11 | A (before delete): `/billing` | no checkout button; paid signup shown closed | | |
 | 4.12 | A (before delete): browser console `fetch('/api/subscriptions',{method:'POST'}).then(r=>r.json()).then(console.log)` | HTTP 503, `code: PAID_SIGNUP_CLOSED` | | |
+| 4.13 | A (before delete): open `/ai-roundtable`, `/pipeline`, `/goal-hub`, `/api/goals`, `/api/teams`, `/api/jev/config`, `/api/llm/decisions/control` | each shows `FEATURE_UNAVAILABLE` (HTTP 404) | | |
+
+Run order: 4.1 to 4.9, then 4.11 to 4.13, then 4.10 last.
+
+### Gated features, signed-out check (2026-12-23T22:53Z, production `871fa5e`)
+
+Signed-out visitors never reach a gated feature, but they do not see a 404:
+`proxy.ts` checks the session first. Pages `/ai-roundtable`, `/pipeline` and
+`/goal-hub` went to the sign-in page. `/api/goals`, `/api/teams`,
+`/api/jev/config` and `/api/llm/decisions/control` returned HTTP 401. The 404
+applies to signed-in users: it is enforced in `proxy.ts` and again in each API
+route, and tested in `test/release-scope.test.ts`. Row 4.13 is the live proof.
 
 ## 5. Paid signup closed
 
 | Check | Result | Observed |
 | --- | --- | --- |
-| `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z, Vercel fetch of production |
+| `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z and again 2026-12-23T22:54:46Z on `871fa5e`, Vercel fetch of production |
 | Checkout API | see 4.12 | |
 | Vercel Production env | `PAID_SIGNUP_ENABLED` absent or not `true` | owner, Vercel dashboard (agent token cannot list env vars) |
 
@@ -124,7 +140,7 @@ monitor on `/api/health` would tighten it.
 | Check | Result | Observed |
 | --- | --- | --- |
 | Drill run URL | Run #2, manual `workflow_dispatch`, failed as designed 2026-12-15 22:46 EST | GitHub Actions, checked 2026-12-16 |
-| Email received in operator inbox (time) | NOT received as of 2026-12-15 23:20 EST Gmail check. Likely GitHub failed-workflow email notifications are off for the operator. Gate NOT passed until the email arrives; enable Settings, Notifications, Actions email for failed workflows, then re-run the drill | Gmail check 2026-12-15 23:20 EST |
+| Email received in operator inbox (time) | NOT received. Searched again 2026-12-23: no GitHub "run failed" email since 2026-12-01 in the connected Gmail account. Gate NOT passed. Owner: GitHub Settings, Notifications, Actions: Email on, "Only notify for failed workflows"; confirm the notification email is an inbox you read; then re-run the drill | Gmail search, 2026-12-23 |
 | First scheduled run on `main` after the drill (URL, result) | Run #3, scheduled, success 2026-12-15 23:57 EST on `4b49bee` | GitHub Actions, checked 2026-12-16 |
 
 ## 7. Preview deployments
@@ -148,3 +164,36 @@ irreversible step in this pack:
 | Branch list screenshot before deletion | Taken 2026-12-15: 10 branches, "Branch limit reached" alert shown | Neon console via Vercel Storage |
 | Branches deleted (names) | Owner approved 2026-12-16; deleted all 7 preview branches: `preview/docs/release-evidence-20261211`, `preview/docs/release-truth-20261031`, `preview/fix/gemini-multipart-replies`, `preview/fix/google-account-selection`, `preview/fix/v1-launch-readiness-20261212`, `preview/release/v1-candidate`, `preview/release/v1-reconcile-20261117`. Kept `main`, `pre-v1-migration-20261128`, `restore-check-20261128`. Final list verified 3 branches, branch-limit alert gone | Neon console, 2026-12-16 |
 | Throwaway branch preview Ready (deployment URL) | Ready: `dpl_5QzXoBiubFghRPK5KUAHJ8kyZqtV` for branch `claude/project-thread-01s7wh` (PR #247, commit `f0a0882`), a branch that had always failed provisioning before the cleanup | Vercel API, build started 2026-12-16T19:35:20Z, Ready 2026-12-16T19:40:06Z |
+
+## 8. Deferred, outside the claimed scope (needs owner sign-off)
+
+| Item | Status | Reason |
+| --- | --- | --- |
+| Password sign-in for existing accounts | DEFERRED, not claimed | V1 claims Google sign-up only |
+| Paid signup | DEFERRED, closed | Later owner decision |
+| Roundtable, Pipeline, Goals, Teams, Jev, LLM decisions | DEFERRED, gated | Row 4.13 |
+| Executing a rollback | DEFERRED, target verified but not exercised | Would change production |
+| Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
+
+Owner sign-off (name, date): ______________________
+
+## 9. Final gate
+
+| V1 claim | Evidence | State |
+| --- | --- | --- |
+| Google sign-up | 4.1, 4.2 | OPEN |
+| Own keys saved in Settings | 4.3 | OPEN |
+| Streaming and Stop | 4.4, 4.5 | OPEN |
+| Saved comparison across OpenAI, Anthropic and Google AI | 4.6 | OPEN |
+| Survives reload | 4.6 | OPEN |
+| Second account cannot see first account data | 4.7, 4.8 | OPEN |
+| Export | 4.9 | OPEN |
+| Account deletion | 4.10 | OPEN |
+| Paid signup closed | section 5, 4.11, 4.12 | OPEN (pricing page verified) |
+| Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
+| Alert email reaches a real inbox | section 6 | OPEN |
+| Budget ledger closed | section 3 | OPEN |
+| Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
+| Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
+
+V1 is declared only when no row is OPEN and section 8 is signed.
