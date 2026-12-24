@@ -139,9 +139,10 @@ monitor on `/api/health` would tighten it.
 
 | Check | Result | Observed |
 | --- | --- | --- |
-| Drill run URL | Run #2, manual `workflow_dispatch`, failed as designed 2026-12-15 22:46 EST | GitHub Actions, checked 2026-12-16 |
-| Email received in operator inbox (time) | NOT received. Searched again 2026-12-23: no GitHub "run failed" email since 2026-12-01 in the connected Gmail account. Gate NOT passed. Owner: GitHub Settings, Notifications, Actions: Email on, "Only notify for failed workflows"; confirm the notification email is an inbox you read; then re-run the drill | Gmail search, 2026-12-23 |
-| First scheduled run on `main` after the drill (URL, result) | Run #3, scheduled, success 2026-12-15 23:57 EST on `4b49bee` | GitHub Actions, checked 2026-12-16 |
+| First drill (superseded) | Run #2, manual, failed as designed 2026-12-15 22:46 EST. No email arrived: GitHub failed-workflow email was off | GitHub Actions and Gmail |
+| Drill run URL | [Run #38](https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/51484696031), manual, on `871fa5e`. Job ran 2026-12-24T01:41:47Z to 01:41:55Z (8 s) and failed on purpose. Its real check first read HTTP 200, `status=healthy`, `alertLevel=none` | GitHub Actions log, checked 2026-12-24T01:43Z |
+| Email received in operator inbox (time) | **RECEIVED** 2026-12-24T01:42:16Z (2026-12-23 20:42 EST), 21 s after the job failed. From `notifications@github.com`, subject "Run failed: Ops - Production Health Alert - main (871fa5e)", in the inbox | Owner report, confirmed independently by Gmail search |
+| First scheduled run on `main` after the drill (URL, result) | PENDING: no scheduled run since run #38 yet. Last one before it, run #37, succeeded 2026-12-23T22:07Z | GitHub Actions, checked 2026-12-24T01:43Z |
 
 ## 7. Preview deployments
 
@@ -197,7 +198,7 @@ in the release chat session). Recorded wording:
 | Account deletion | 4.10 | OPEN |
 | Paid signup closed | section 5, 4.11, 4.12 | OPEN (pricing page verified) |
 | Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
-| Alert email reaches a real inbox | section 6 | OPEN |
+| Alert email reaches a real inbox | section 6 | OPEN: email PASS 2026-12-24T01:42:16Z, waiting for the next scheduled green run |
 | Budget ledger closed | section 3 | OPEN |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
