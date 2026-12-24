@@ -100,7 +100,10 @@ ledger rows must come from fresh Analytics readings taken right after the run.
 
 Planned spend for section 4: 5 calls, of which 3 are OpenAI (limit 4). Worst
 case: 3 x USD 0.003 + USD 0.021 + USD 0.011 = under USD 0.041 in total, and
-under USD 0.01 for OpenAI. The Settings key test only lists models
+under USD 0.01 for OpenAI. **This holds only if every OpenAI call uses GPT-4o
+Mini.** The chat page puts OpenAI back to GPT-4o every time it loads. GPT-4o can
+cost about USD 0.041 per call at the 4,096-token cap, so two such calls could
+break the USD 0.05 OpenAI run cap. The Settings key test only lists models
 (`lib/provider-key-test.ts`, `GET /v1/models`), so it is not a generation.
 
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
@@ -117,19 +120,66 @@ for those legacy accounts is **not claimed by V1 and not tested here: DEFERRED, 
 | --- | --- | --- | --- | --- |
 | 4.1 | A: Create account via `/auth/register` with Google | lands signed in, new workspace | | |
 | 4.2 | A: sign out, sign in again | same workspace returns | | |
-| 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, press Test on each | each key shows as connected; saved keys are not shown back | | |
-| 4.4 | A: `/multi-chat`, only OpenAI active, model switched to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` rises by 1 | | |
-| 4.5 | A: start a second reply, press Stop | stream stops; attempt still counted | | |
-| 4.6 | A: one brief to GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, reload the page, reopen the conversation | three answers saved and still shown after reload; count rises by 3 | | |
+| 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, saving tests each key by itself (use Test or the re-check icon to repeat) | each key shows "Connected"; saved keys are not shown back | | |
+| 4.4 | A: `/multi-chat`, only OpenAI active, in "Active Models" remove Claude and Gemini and switch OpenAI from GPT-4o to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` (second tab) rises by 1 | | |
+| 4.5 | A: same tab, ask for a long answer (for example a 1,000-word story), press Stop while text is still arriving. After the 4.6 reload, look at this reply again | text stops and the reply says "Stopped"; attempt still counted; after the reload it is still partial and marked "Stopped". A full answer there means Stop did not reach the vendor: record it as a FAIL of the vendor half | | |
+| 4.6 | A: same tab, add Claude and Gemini back, confirm GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, send one brief. Reload, reopen the conversation, then open it in `/comparison` | three answers saved and still shown after reload and side by side in `/comparison`; count rises by 3 | | |
 | 4.7 | A: open `/api/conversations`, note one conversation `id` | JSON list shown | | |
 | 4.8 | B: create account, open `/api/conversations/<A id>` | HTTP 404 "Conversation not found"; B's list is empty | | |
-| 4.9 | A: Settings, Advanced: "Download account data", then "Download conversation archive" with a throwaway password, then open that archive | JSON downloads and contains no key values; the archive opens and shows the conversations (conversations are exported only in the encrypted archive, not in the JSON) | | |
-| 4.10 | A and B: `/account/deletion`, verify again with Google, type DELETE MY ACCOUNT, confirm. Then A signs in once more and deletes that new account too | signed out after deletion; signing in again gives an empty new account; no throwaway account is left at the end | | |
-| 4.11 | A (before delete): `/billing` | no checkout button; paid signup shown closed | | |
+| 4.9 | A: Settings, Advanced: "Download account data", then "Download conversation archive" with a throwaway password of at least 12 characters, then choose the file, type the password again and press "Open archive as JSON" | JSON downloads and contains no key values; the archive opens and shows the conversations (conversations are exported only in the encrypted archive, not in the JSON) | | |
+| 4.10 | A and B: `/account/deletion`, press "Verify again with Google" (hidden if the last sign-in was under 5 minutes ago), type DELETE MY ACCOUNT, confirm. Then A signs in once more and deletes that new account too | signed out after deletion; signing in again gives an empty new account; no throwaway account is left at the end | | |
+| 4.11 | A (before delete): `/billing` | "Upgrade to Pro" is greyed out and cannot be pressed; the page says checkout is unavailable | | |
 | 4.12 | A (before delete): browser console `fetch('/api/subscriptions',{method:'POST'}).then(r=>r.json()).then(console.log)` | HTTP 503, `code: PAID_SIGNUP_CLOSED` | | |
 | 4.13 | A (before delete): open `/ai-roundtable`, `/pipeline`, `/goal-hub`, `/api/goals`, `/api/teams`, `/api/jev/config`, `/api/llm/decisions/control` | each shows `FEATURE_UNAVAILABLE` (HTTP 404) | | |
 
 Run order: 4.1 to 4.9, then 4.11 to 4.13, then 4.10 last.
+
+Rules for the run (checked against the code of `871fa5e` and rehearsed locally,
+2026-12-24):
+1. Keep the chat tab open from 4.4 to the end of 4.6 and read `/billing` in a
+   second tab. Loading or reloading `/multi-chat` activates every provider with
+   a saved key and resets OpenAI to GPT-4o.
+2. Before every send, read "Active Models": OpenAI must say GPT-4o Mini.
+3. After the 4.6 reload, send nothing more.
+4. Right after 4.6, open `/analytics`, press 30D, and screenshot the top cards,
+   "Recorded Spend by Model" and "Provider Usage". Expected with no failed call:
+
+| Reading | Stop reached the provider call | Stop closed only the page |
+| --- | --- | --- |
+| `/billing` count | 5 | 5 |
+| Recorded Spend, Generations | 5 | 5 |
+| Total Requests | 4 (stopped calls are not counted) | 5 |
+
+5. Send all screenshots for review before 4.10. Deletion removes the records.
+
+### Local rehearsal, 2026-12-24 (not production evidence)
+
+App code of `871fa5e`, development server, local PostgreSQL, a fake model server
+in place of the vendors. No vendor call was made and nothing was spent.
+
+| Checked | Result |
+| --- | --- |
+| One reply, one stopped reply, one three-model comparison | count went 0, 1, 2, 5; 5 generations saved (4 complete, 1 canceled); Total Requests 4 |
+| Second account opens the conversation | 404 "Conversation not found"; its own list is empty |
+| Checkout API, signed in | 503 `PAID_SIGNUP_CLOSED` |
+| All seven gated paths, signed in | 404 `FEATURE_UNAVAILABLE` |
+| Model picker with three saved keys | loads GPT-4o, Claude Haiku 4.5, Gemini 3.5 Flash-Lite; after switching to GPT-4o Mini, a reload returns it to GPT-4o |
+| `/billing` | a greyed-out "Upgrade to Pro" button is shown, with "Checkout is currently unavailable" |
+| `/comparison` | reopens the saved answers side by side |
+
+Not covered: Google sign-in, real vendor replies, and how Stop behaves on Vercel.
+
+### Open risk: Stop on Vercel
+
+Vercel passes a client disconnect to a function only when
+`supportsCancellation` is set in `vercel.json`
+([Vercel docs](https://vercel.com/docs/functions/functions-api-reference),
+"Cancel requests"). This repository does not set it. On production, Stop may
+therefore end the text on the page while the vendor call runs to its end, is
+billed in full to the key owner, and is saved as a complete reply. This is
+inferred from the docs and configuration, not observed. Step 4.5 decides it.
+The local rehearsal does cancel the vendor call, so local and CI results do not
+answer this.
 
 ### Gated features, signed-out check (2026-12-23T22:53Z, production `871fa5e`)
 
@@ -177,10 +227,10 @@ monitor on `/api/health` would tighten it.
 
 ## 7. Preview deployments
 
-New-branch previews fail with "Resource provisioning failed" before the build.
-Root cause (recorded 2026-09-08 and matching today's pattern): the Vercel-managed
-Neon project `multi-llm-prod` is at its 10-branch limit, so the Neon
-integration cannot create a database branch for a new Git branch. Existing
+**Fixed 2026-12-16; results are in the table below.** New-branch previews used to
+fail with "Resource provisioning failed" before the build. Root cause: the
+Vercel-managed Neon project `multi-llm-prod` was at its 10-branch limit, so the
+Neon integration could not create a database branch for a new Git branch. Existing
 branches that already own a Neon branch still deploy. Fix is owner-only (see
 `docs/RESTORE_AND_STAGING_2026_09_08.md`). Branch deletion is the only
 irreversible step in this pack:
@@ -221,8 +271,8 @@ in the release chat session). Recorded wording:
 | --- | --- | --- |
 | Google sign-up | 4.1, 4.2 | OPEN |
 | Own keys saved in Settings | 4.3 | OPEN |
-| Streaming and Stop | 4.4, 4.5 | OPEN |
-| Saved comparison across OpenAI, Anthropic and Google AI | 4.6 | OPEN |
+| Streaming and Stop | 4.4, 4.5 | OPEN; see "Open risk: Stop on Vercel" in section 4 |
+| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN |
 | Survives reload | 4.6 | OPEN |
 | Second account cannot see first account data | 4.7, 4.8 | OPEN |
 | Export | 4.9 | OPEN |
@@ -233,6 +283,10 @@ in the release chat session). Recorded wording:
 | Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN (consoles read 0, owner-reported; app 30D view empty, screenshots); section 4 spend still to record |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
+| Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | none | **OPEN, owner decision.** Personas can be created, edited and deleted, but no page on `871fa5e` can apply one to a chat. It was not in the section 8 sign-off |
+| Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: no dated record found; Neon keeps a `restore-check-20261128` branch, but what it proved is not recorded here. Owner to supply the record or defer it |
+| Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: supply the record or defer it |
+| Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
 
 Order set by the owner, 2026-12-24 01:44 EST: signed-in run on production
 `871fa5e`, fill this pack, final gate review, owner approval, then merge
@@ -245,6 +299,17 @@ last period", even at 0 (`app/analytics/page.tsx`). The figures above them are
 real. A tested fix exists in commit `ba4f2e7`, taken back out of this PR to
 keep it docs-only. The owner decides at the final gate review whether it ships
 before or after V1.
+
+More false or misleading text on `871fa5e`, found in the 2026-12-24 review, for
+the same decision. Nothing below is fixed yet:
+- Analytics "Model Comparison" and the "Accuracy" figure on the `/comparison`
+  "Model Metrics" tab are not measurements. `app/api/analytics/route.ts`
+  computes "Factual Accuracy", "Helpfulness" and the rest from success rate,
+  token count and response time. A model whose calls all succeed always shows
+  5/5 for accuracy, whatever it answered.
+- The home page (`app/workspace/page.tsx`) says to choose "the models and
+  personas that should answer it". Personas cannot be chosen anywhere. Pricing,
+  Billing and Terms also describe personas as reusable.
 
 V1 is declared only when no row is OPEN and the owner has approved the final
 gate review. Section 8 was signed on 2026-12-23.
