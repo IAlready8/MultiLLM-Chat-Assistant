@@ -115,7 +115,7 @@ route, and tested in `test/release-scope.test.ts`. Row 4.13 is the live proof.
 | --- | --- | --- |
 | `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z and again 2026-12-23T22:54:46Z on `871fa5e`, Vercel fetch of production |
 | Checkout API | see 4.12 | |
-| Vercel Production env | `PAID_SIGNUP_ENABLED` absent or not `true` | owner, Vercel dashboard (agent token cannot list env vars) |
+| Vercel Production env | **PASS: `PAID_SIGNUP_ENABLED` is absent from Production.** Project tab, all environments: only two entries, both Preview and branch-scoped (`true` on the `release/v1-reconcile-202...` branch, `false` on `release/v1-candidate`). Shared tab: no results | Owner screenshots 2026-12-23 20:45 and 20:46 EST, reviewed in the release chat session (not committed) |
 
 ## 6. Alert receipt
 
@@ -196,7 +196,7 @@ in the release chat session). Recorded wording:
 | Second account cannot see first account data | 4.7, 4.8 | OPEN |
 | Export | 4.9 | OPEN |
 | Account deletion | 4.10 | OPEN |
-| Paid signup closed | section 5, 4.11, 4.12 | OPEN (pricing page verified) |
+| Paid signup closed | section 5, 4.11, 4.12 | OPEN: Production setting and pricing page PASS 2026-12-23; live checks 4.11 and 4.12 remain |
 | Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
 | Alert email reaches a real inbox | section 6 | OPEN: email PASS 2026-12-24T01:42:16Z, waiting for the next scheduled green run |
 | Budget ledger closed | section 3 | OPEN |
