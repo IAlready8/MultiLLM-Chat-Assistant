@@ -7,7 +7,7 @@ MultiLLM Chat Assistant is a Next.js 16 App Router application that provides mul
 ## Tech Stack
 
 - **Framework**: Next.js 16 (App Router), React 18, TypeScript 5 (`strict: true`)
-- **Styling**: Tailwind CSS 3 + Radix UI headless primitives + CVA (class-variance-authority) + Framer Motion
+- **Styling**: Tailwind CSS 3 + Radix UI headless primitives + CVA (class-variance-authority)
 - **Database**: Prisma 7 ORM with PostgreSQL; stub client + in-memory fallback when `DATABASE_URL` is absent in development/tests only — production deployments must set `DATABASE_URL`
 - **Auth**: NextAuth.js v4 with Prisma adapter; mandatory sessions, OAuth account creation, and existing-account password login
 - **Validation**: Zod 4 schemas in `lib/config-schemas.ts`; manual validators in `schemas/`

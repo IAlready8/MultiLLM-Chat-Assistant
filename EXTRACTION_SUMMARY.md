@@ -117,10 +117,8 @@ Note: This summary reflects the original extraction and may not match the curren
 
 **Build & Deploy:**
 - `build.sh` - Build script
-- `docker-compose.local.yml` - Docker configuration
 - `ecosystem.config.js`, `ecosystem.config.json` - PM2 configuration
 - `vercel.json` - Vercel deployment config
-- `netlify.toml` - Netlify deployment config
 - `playwright.config.ts` - E2E testing config
 - `vitest.config.ts` - Unit testing config
 
