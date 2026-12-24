@@ -403,7 +403,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStats.totalRequests.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Recorded in the selected period</p>
+            <p className="text-xs text-muted-foreground mt-1">+12% from last period</p>
           </CardContent>
         </Card>
         
@@ -414,7 +414,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStats.totalTokens.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Recorded in the selected period</p>
+            <p className="text-xs text-muted-foreground mt-1">+8% from last period</p>
           </CardContent>
         </Card>
 

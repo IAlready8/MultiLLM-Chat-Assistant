@@ -234,5 +234,17 @@ in the release chat session). Recorded wording:
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
 
+Order set by the owner, 2026-12-24 01:44 EST: signed-in run on production
+`871fa5e`, fill this pack, final gate review, owner approval, then merge
+PR #247. The unknown 2026-12-14 cost is not accepted yet; it is decided at the
+final gate review.
+
+Known defect on `871fa5e`, found 2026-12-24: the Analytics cards "Total
+Requests" and "Tokens Generated" always show a hard-coded "+12%" and "+8% from
+last period", even at 0 (`app/analytics/page.tsx`). The figures above them are
+real. A tested fix exists in commit `ba4f2e7`, taken back out of this PR to
+keep it docs-only. The owner decides at the final gate review whether it ships
+before or after V1.
+
 V1 is declared only when no row is OPEN and the owner has approved the final
 gate review. Section 8 was signed on 2026-12-23.
