@@ -80,7 +80,7 @@ through a verified OAuth provider; there is no public password registration.
 Live `/api/auth/providers` (2026-12-14T13:06:55Z) lists `google` and
 `credentials`. The credentials provider signs in pre-existing password
 accounts only (`lib/credentials-auth.ts` never creates users). Password sign-in
-for those legacy accounts is **not claimed by V1 and not tested here: UNKNOWN**.
+for those legacy accounts is **not claimed by V1 and not tested here: DEFERRED, section 8 item 1**.
 
 | # | Step | Pass condition | Evidence (time UTC, screenshot file or note) | Result |
 | --- | --- | --- | --- | --- |
@@ -165,17 +165,23 @@ irreversible step in this pack:
 | Branches deleted (names) | Owner approved 2026-12-16; deleted all 7 preview branches: `preview/docs/release-evidence-20261211`, `preview/docs/release-truth-20261031`, `preview/fix/gemini-multipart-replies`, `preview/fix/google-account-selection`, `preview/fix/v1-launch-readiness-20261212`, `preview/release/v1-candidate`, `preview/release/v1-reconcile-20261117`. Kept `main`, `pre-v1-migration-20261128`, `restore-check-20261128`. Final list verified 3 branches, branch-limit alert gone | Neon console, 2026-12-16 |
 | Throwaway branch preview Ready (deployment URL) | Ready: `dpl_5QzXoBiubFghRPK5KUAHJ8kyZqtV` for branch `claude/project-thread-01s7wh` (PR #247, commit `f0a0882`), a branch that had always failed provisioning before the cleanup | Vercel API, build started 2026-12-16T19:35:20Z, Ready 2026-12-16T19:40:06Z |
 
-## 8. Deferred, outside the claimed scope (needs owner sign-off)
+## 8. Deferred, outside the claimed scope (signed off)
 
-| Item | Status | Reason |
-| --- | --- | --- |
-| Password sign-in for existing accounts | DEFERRED, not claimed | V1 claims Google sign-up only |
-| Paid signup | DEFERRED, closed | Later owner decision |
-| Roundtable, Pipeline, Goals, Teams, Jev, LLM decisions | DEFERRED, gated | Row 4.13 |
-| Executing a rollback | DEFERRED, target verified but not exercised | Would change production |
-| Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
+| # | Item | Status | Reason |
+| --- | --- | --- | --- |
+| 1 | Password sign-in for existing accounts | DEFERRED, not claimed | V1 claims Google sign-up only |
+| 2 | Paid signup | DEFERRED, closed | Later owner decision |
+| 3 | Roundtable, Pipeline, Goals, Teams, Jev, LLM decisions | DEFERRED, gated | Row 4.13 |
+| 4 | Executing a rollback | DEFERRED, target verified but not exercised | Would change production |
+| 5 | Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
 
-Owner sign-off (name, date): ______________________
+Owner sign-off: **Daniel Frydenberg, 2026-12-23** (19:49 America/Toronto, given
+in the release chat session). Recorded wording:
+
+> Items 1-3 outside claimed Free V1 scope. Item 4 rollback target 2245951 named,
+> rehearsal not performed, risk accepted for Free V1 only. Item 5 alert email
+> delivery claimed, detection speed not claimed. Signing does not waive alert
+> email test, signed-in run, budget ledger, or final gate review.
 
 ## 9. Final gate
 
@@ -196,4 +202,5 @@ Owner sign-off (name, date): ______________________
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
 
-V1 is declared only when no row is OPEN and section 8 is signed.
+V1 is declared only when no row is OPEN and the owner has approved the final
+gate review. Section 8 was signed on 2026-12-23.
