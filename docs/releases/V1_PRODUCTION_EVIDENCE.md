@@ -80,10 +80,20 @@ reconcile: the app's own Analytics page, "Recorded Spend by Model".
 
 App Analytics, 2026-12-24. Owner screenshots at 01:34 to 01:35 EST show the 7D
 view only: 0 requests, 0 tokens, USD 0.00, "No saved generations in this period
-yet". That view does not reach 2026-12-14. Asked for the 30D view, the owner
-replied at 01:40 EST that analytics shows nothing (owner-reported, no 30D
-screenshot; the signed-in account was not identified). So no source checked so
-far shows the 2026-12-14 smoke. Its calls are
+yet". That view does not reach 2026-12-14. Owner screenshots at
+01:42 EST show the 30D view (axis Nov 27 to Dec 24): no saved generations, no
+provider usage. The signed-in account is not visible in the screenshots.
+
+Deleting a conversation removes its spend rows, but the request events behind
+Provider Usage stay until the account is deleted
+(`services/analytics-service.ts`). So deleted conversations do not explain the
+empty chart. The likely explanations are a different account, a preview
+deployment with its own database, or an event write that failed. A preview is
+plausible but unconfirmed: the smoke came before PR #240 merged, and that
+branch had its own database, `preview/fix/gemini-multipart-replies`, deleted
+2026-12-16 (section 7). The
+2026-12-14 smoke therefore has no supporting record and is not used as
+evidence for any V1 claim; step 4.6 is the proof for Claude and Gemini. Its calls are
 UNKNOWN. Worst-case bound if it was one Claude Haiku call and one Gemini
 Flash-Lite call at the 4096-token output cap: under USD 0.032. Section 4
 ledger rows must come from fresh Analytics readings taken right after the run.
@@ -220,7 +230,7 @@ in the release chat session). Recorded wording:
 | Paid signup closed | section 5, 4.11, 4.12 | OPEN: Production setting and pricing page PASS 2026-12-23; live checks 4.11 and 4.12 remain |
 | Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
-| Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN (consoles and app read 0, owner-reported); section 4 spend still to record |
+| Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN (consoles read 0, owner-reported; app 30D view empty, screenshots); section 4 spend still to record |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
 
