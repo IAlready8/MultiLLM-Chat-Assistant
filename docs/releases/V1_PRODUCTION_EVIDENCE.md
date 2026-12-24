@@ -64,8 +64,19 @@ break a cap.
 
 | Date (UTC) | Test | Provider / model | Calls | Actual cost (provider billing page) | Running total | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | owner to record | owner to record | owner to record | owner to record |
+| 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | UNKNOWN (owner does not remember) | consoles show 0, NOT RECONCILED, see below | not established | not established |
 | | OpenAI stream + Stop, then one three-vendor comparison (section 4) | openai `gpt-4o-mini` x3, anthropic haiku x1, googleai flash-lite x1 | 5 planned | | | |
+
+Console reading, owner-reported 2026-12-24 00:14 to 00:17 EST (no screenshots
+received): Anthropic Console, last 30 days: USD 0.00, 0 tokens in, 0 out.
+Google AI Studio, Gemini project, free tier, last 28 days: 0 requests, 0 tokens.
+
+This is recorded as what the consoles show, not as the cost of the smoke. A
+completed call always uses tokens, and both windows include 2026-12-14, so
+either the consoles were showing a different organization, workspace or project
+from the one the keys belong to, or the smoke did not reach the providers. No
+estimate is given because no token count or call count exists yet. To
+reconcile: the app's own Analytics page, "Recorded Spend by Model".
 
 Planned spend for section 4: 5 calls, of which 3 are OpenAI (limit 4). Worst
 case: 3 x USD 0.003 + USD 0.021 + USD 0.011 = under USD 0.041 in total, and
@@ -142,7 +153,7 @@ monitor on `/api/health` would tighten it.
 | First drill (superseded) | Run #2, manual, failed as designed 2026-12-15 22:46 EST. No email arrived: GitHub failed-workflow email was off | GitHub Actions and Gmail |
 | Drill run URL | [Run #38](https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/51484696031), manual, on `871fa5e`. Job ran 2026-12-24T01:41:47Z to 01:41:55Z (8 s) and failed on purpose. Its real check first read HTTP 200, `status=healthy`, `alertLevel=none` | GitHub Actions log, checked 2026-12-24T01:43Z |
 | Email received in operator inbox (time) | **RECEIVED** 2026-12-24T01:42:16Z (2026-12-23 20:42 EST), 21 s after the job failed. From `notifications@github.com`, subject "Run failed: Ops - Production Health Alert - main (871fa5e)", in the inbox | Owner report, confirmed independently by Gmail search |
-| First scheduled run on `main` after the drill (URL, result) | PENDING: no scheduled run since run #38 yet. Last one before it, run #37, succeeded 2026-12-23T22:07Z | GitHub Actions, checked 2026-12-24T01:43Z |
+| First scheduled run on `main` after the drill (URL, result) | **PASS:** [run #39](https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/51493516768), scheduled, success, 2026-12-24T02:40:17Z on `871fa5e` | GitHub Actions, checked 2026-12-24 |
 
 ## 7. Preview deployments
 
@@ -198,8 +209,8 @@ in the release chat session). Recorded wording:
 | Account deletion | 4.10 | OPEN |
 | Paid signup closed | section 5, 4.11, 4.12 | OPEN: Production setting and pricing page PASS 2026-12-23; live checks 4.11 and 4.12 remain |
 | Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
-| Alert email reaches a real inbox | section 6 | OPEN: email PASS 2026-12-24T01:42:16Z, waiting for the next scheduled green run |
-| Budget ledger closed | section 3 | OPEN |
+| Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
+| Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke not reconciled |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
 
