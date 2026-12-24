@@ -78,10 +78,12 @@ from the one the keys belong to, or the smoke did not reach the providers. No
 estimate is given because no token count or call count exists yet. To
 reconcile: the app's own Analytics page, "Recorded Spend by Model".
 
-App Analytics, owner screenshots 2026-12-24 01:34 to 01:40 EST, signed in
-to the owner's account: 7D and 30D both show 0 requests, 0 tokens, USD 0.00
-and "No saved generations in this period yet". So no source shows the
-2026-12-14 smoke: not the vendor consoles and not the app. Its calls are
+App Analytics, 2026-12-24. Owner screenshots at 01:34 to 01:35 EST show the 7D
+view only: 0 requests, 0 tokens, USD 0.00, "No saved generations in this period
+yet". That view does not reach 2026-12-14. Asked for the 30D view, the owner
+replied at 01:40 EST that analytics shows nothing (owner-reported, no 30D
+screenshot; the signed-in account was not identified). So no source checked so
+far shows the 2026-12-14 smoke. Its calls are
 UNKNOWN. Worst-case bound if it was one Claude Haiku call and one Gemini
 Flash-Lite call at the 4096-token output cap: under USD 0.032. Section 4
 ledger rows must come from fresh Analytics readings taken right after the run.
@@ -218,7 +220,7 @@ in the release chat session). Recorded wording:
 | Paid signup closed | section 5, 4.11, 4.12 | OPEN: Production setting and pricing page PASS 2026-12-23; live checks 4.11 and 4.12 remain |
 | Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
-| Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN in every source (consoles and app show 0); section 4 spend still to record |
+| Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN (consoles and app read 0, owner-reported); section 4 spend still to record |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
 
