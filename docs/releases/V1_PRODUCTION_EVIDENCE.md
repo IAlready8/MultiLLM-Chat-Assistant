@@ -256,6 +256,7 @@ irreversible step in this pack:
 | 3 | Roundtable, Pipeline, Goals, Teams, Jev, LLM decisions | DEFERRED, gated | Row 4.13 |
 | 4 | Executing a rollback | DEFERRED, target verified but not exercised | Would change production |
 | 5 | Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
+| 6 | Applying a saved persona to a chat | DEFERRED, not claimed | Owner decision 2026-12-24. Personas can be saved, edited and deleted, but no page can apply one to a chat |
 
 Owner sign-off: **Daniel Frydenberg, 2026-12-23** (19:49 America/Toronto, given
 in the release chat session). Recorded wording:
@@ -264,6 +265,11 @@ in the release chat session). Recorded wording:
 > rehearsal not performed, risk accepted for Free V1 only. Item 5 alert email
 > delivery claimed, detection speed not claimed. Signing does not waive alert
 > email test, signed-in run, budget ledger, or final gate review.
+
+Item 6 was added later: the owner chose "Defer it from V1" on a decision card in
+the V1 verification thread, 2026-12-24T11:00:17Z (06:00 America/Toronto). The
+misleading persona text listed in section 9 is still to be decided at the final
+gate review.
 
 ## 9. Final gate
 
@@ -283,7 +289,7 @@ in the release chat session). Recorded wording:
 | Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN (consoles read 0, owner-reported; app 30D view empty, screenshots); section 4 spend still to record |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
 | Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
-| Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | none | **OPEN, owner decision.** Personas can be created, edited and deleted, but no page on `871fa5e` can apply one to a chat. It was not in the section 8 sign-off |
+| Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
 | Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: no dated record found; Neon keeps a `restore-check-20261128` branch, but what it proved is not recorded here. Owner to supply the record or defer it |
 | Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: supply the record or defer it |
 | Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
