@@ -40,8 +40,8 @@ const destinations = [
     href: '/personas',
     title: 'Personas',
     description:
-      'Build reusable voices and roles, then run the same brief through each one.',
-    detail: 'Reusable prompts with a point of view',
+      'Save, edit, and delete persona drafts. Applying a saved persona to a chat is not available in this release.',
+    detail: 'Saved drafts you can edit later',
     icon: Users,
   },
   {
@@ -80,7 +80,7 @@ const destinations = [
 
 const steps = [
   ['1', 'Write one brief', 'The question, draft or decision you want tested.'],
-  ['2', 'Pick your providers', 'Choose the models and personas that should answer it.'],
+  ['2', 'Pick your providers', 'Choose the models that should answer it.'],
   ['3', 'Compare and keep it', 'Answers stream in together and save for later.'],
 ] as const
 

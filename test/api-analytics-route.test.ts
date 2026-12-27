@@ -113,6 +113,17 @@ describe('/api/analytics route', () => {
     })
     expect(body.usageTrends).toHaveLength(7)
     expect(body.modelComparisonData.length).toBeGreaterThan(0)
+    expect(body.modelComparisonData[0]).toMatchObject({
+      provider: 'gpt-4',
+      requests: 1,
+      errors: 1,
+      tokens: 120,
+      avgResponseTime: 240,
+      successRate: 0,
+    })
+    expect(body.modelComparisonData[0]).not.toHaveProperty('factualAccuracy')
+    expect(body.modelComparisonData[0]).not.toHaveProperty('helpfulness')
+    expect(body.modelComparisonData[0]).not.toHaveProperty('creativity')
     expect(body.workflowMetrics).toMatchObject({
       configuredProviders: 1,
       weeklySavedBriefComparisons: 1,

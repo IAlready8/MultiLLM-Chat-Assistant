@@ -35,11 +35,11 @@ type UsageTrend = {
 
 type ModelComparison = {
   provider: string
-  factualAccuracy: number
-  creativity: number
-  helpfulness: number
-  coherence: number
-  conciseness: number
+  requests: number
+  errors: number
+  tokens: number
+  avgResponseTime: number
+  successRate: number
 }
 
 type AnalyticsSource = 'analytics' | 'comparison'
@@ -79,9 +79,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   grok: 'Grok',
   kimi: 'Kimi',
 }
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value))
 
 const parseNumeric = (value: unknown): number => {
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -339,33 +336,16 @@ const buildModelComparison = (
     .slice(0, 8)
     .map((entry) => {
       const requests = Math.max(entry.requests, 1)
-      const successRate = clamp((entry.requests - entry.errors) / requests, 0, 1)
-      const tokensPerRequest = entry.tokens / requests
-      const latencyScore = clamp(5 - entry.avgResponseTime / 700, 1, 5)
-
-      const factualAccuracy = clamp(2.4 + successRate * 2.6, 1, 5)
-      const helpfulness = clamp(2.2 + successRate * 2.8, 1, 5)
-      const coherence = clamp((factualAccuracy + helpfulness) / 2 + 0.2, 1, 5)
-      const creativity = clamp(
-        2.5 + Math.min(tokensPerRequest / 800, 1.5),
-        1,
-        5
-      )
-      const conciseness = clamp(
-        5 - Math.min(tokensPerRequest / 1200, 2.6),
-        1,
-        5
-      )
+      const successful = Math.max(entry.requests - entry.errors, 0)
+      const successRate = Number(((successful / requests) * 100).toFixed(1))
 
       return {
         provider: entry.provider,
-        factualAccuracy: Number(factualAccuracy.toFixed(1)),
-        creativity: Number(creativity.toFixed(1)),
-        helpfulness: Number(helpfulness.toFixed(1)),
-        coherence: Number(coherence.toFixed(1)),
-        conciseness: Number(
-          clamp((conciseness + latencyScore) / 2, 1, 5).toFixed(1)
-        ),
+        requests: entry.requests,
+        errors: entry.errors,
+        tokens: entry.tokens,
+        avgResponseTime: entry.avgResponseTime,
+        successRate,
       }
     })
 }

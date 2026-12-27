@@ -11,11 +11,11 @@ type AnalyticsPayload = {
   }>
   modelComparisonData: Array<{
     provider: string
-    factualAccuracy: number
-    creativity: number
-    helpfulness: number
-    coherence: number
-    conciseness: number
+    requests: number
+    errors: number
+    tokens: number
+    avgResponseTime: number
+    successRate: number
   }>
   meta: {
     source: 'live' | 'empty'
@@ -45,19 +45,19 @@ const liveAnalyticsPayload = (
   modelComparisonData: [
     {
       provider: 'gpt-4o-mini',
-      factualAccuracy: 4.7,
-      creativity: 4.3,
-      helpfulness: 4.6,
-      coherence: 4.5,
-      conciseness: 4.2,
+      requests: 9,
+      errors: 1,
+      tokens: 2700,
+      avgResponseTime: 230,
+      successRate: 88.9,
     },
     {
       provider: 'claude-3.5-sonnet',
-      factualAccuracy: 4.8,
-      creativity: 4.1,
-      helpfulness: 4.7,
-      coherence: 4.6,
-      conciseness: 4.4,
+      requests: 6,
+      errors: 0,
+      tokens: 1800,
+      avgResponseTime: 280,
+      successRate: 100,
     },
   ],
   meta: {

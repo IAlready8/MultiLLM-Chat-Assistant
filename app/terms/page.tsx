@@ -30,7 +30,7 @@ export default function TermsPage() {
       <LegalSection heading="2. The service">
         <p>
           {productName} is a workspace for sending the same prompt to several
-          AI model providers, comparing the responses, reusing personas, and
+          AI model providers, comparing the responses, saving personas, and
           keeping a history of that work. The service connects to third-party
           AI providers on your behalf. It does not provide the AI models
           themselves.
