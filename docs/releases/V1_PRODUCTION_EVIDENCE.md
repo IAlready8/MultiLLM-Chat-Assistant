@@ -15,6 +15,8 @@ app's own Settings page by the key owner.
 | Production commit | `6cca87049114a61826d3b7dd9eda8974defdc741` (`6cca870`, PR #240) | `/api/health` at 2026-12-14T12:15:26Z: `status=healthy`, DB connected, schema current, rate limit distributed |
 | Production deployment | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (READY, target production) | Vercel deployments list, 2026-12-14 |
 | **Current candidate: production after #210** | `871fa5edfaff95ce6dda1d5c09627032a901cf7f` (`871fa5e`, docs and PR template only, app code identical to `2245951`). Merged 2026-12-23T22:44:28Z on head `b1b22b9` with every check green. | Deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, success 22:52:33Z. `/api/health` on the canonical domain at 22:53:24Z: `healthy`, commit `871fa5e`, DB connected, schema current, rate limit distributed, `alertLevel=none`. All main CI jobs green |
+| Dec 26 2026 live re-check of the current candidate | Same commit `871fa5edfaff95ce6dda1d5c09627032a901cf7f`. Deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, READY, attached to `multi-llm-chat-assistant.vercel.app`. | Read-only production fetch about 2026-12-26 17:59 America/Toronto (22:59Z): `/api/health` HTTP 200, `status=healthy`, DB connected, schema current, PostgreSQL distributed rate limiting, `alertLevel=none`, `shouldPage=false`, providers OpenAI, Claude (Anthropic) and Google AI only. Confirmed again 2026-12-27T12:49:48Z on the canonical domain with the same health fields. Vercel `get_deployment` 2026-12-27: READY, target production, aliases include `multi-llm-chat-assistant.vercel.app`. |
+| CI, CodeQL and scheduled health on `871fa5e` | CI #773 passed Quality Checks, Coverage, Security Audit, and Smoke Tests on Redis and PostgreSQL. CodeQL #84 passed javascript-typescript and python. Scheduled health alerts #39-#51 all passed; latest at that re-check was #51 at 2026-12-26 17:57 America/Toronto (22:57:24Z). | GitHub Actions, recorded 2026-12-26 and confirmed 2026-12-27. Later scheduled runs #52 (2026-12-27T02:25:19Z) and #53 (2026-12-27T09:16:33Z) also succeeded on `871fa5e`. |
 | Production after #252 and #256 | `2245951` (dependency security patches: vite 7.3.8, ws 8.23.3, mysql2, semver). Section 4 must run on `2245951` or a later commit with the same app code. Rollback target: see section 2. | Deployment `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`; canonical domain switched 2026-12-23T18:45:18Z; `/api/health` at 18:46:18Z: `healthy`, commit `2245951`, DB connected, schema current, `alertLevel=none` |
 | Production after #251 | `4b49bee` (PR #251, workspace dashboard home: `app/workspace/page.tsx` plus a test). This is new app code, so section 4 must run on `4b49bee` or later. | `/api/health` on the canonical domain at 2026-12-16T19:39:16Z: `healthy`, commit `4b49bee`, DB connected, schema current, `alertLevel=none` |
 | Production after #246 | `4e6da7d`, deployment `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS`, Ready 2026-12-14T13:09:25Z | Canonical domain moved to it at 13:14:21Z (about 5 minutes after Ready; the domain lags new deployments). `/api/health` on the canonical domain at 13:16:10Z: `healthy`, commit `4e6da7d`, DB connected, schema current, `alertLevel=none` |
@@ -26,7 +28,7 @@ app's own Settings page by the key owner.
 
 | Field | Value |
 | --- | --- |
-| Rollback target (current) | `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`, commit `2245951` (PR #256), same app code as `871fa5e`. Vercel reports `isRollbackCandidate=true` (deployments list, 2026-12-23T22:53Z). Its own `/terms` page returned 200 and named Daniel Frydenberg when fetched on 2026-12-23, so a rollback keeps the legal name. Re-check this row after every later merge: Vercel only offers recent production builds. |
+| Rollback target (current) | Named target remains `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`, commit `2245951` (PR #256), same app code as `871fa5e`. The 2026-12-23 PASS is stale. On 2026-12-26, Vercel reported `isRollbackCandidate=false` on all recent production deployments, including `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ` / `2245951`, so this row needs re-check and is no longer PASS. Independent Vercel deployments list on 2026-12-27T12:51Z reported `isRollbackCandidate=true` for `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ` and for current `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`. Rollback was not executed. `/terms` on the rollback deployment URL was not re-fetched in this update. Re-check this row after every later merge: Vercel only offers recent production builds. |
 | No longer rollback candidates | `dpl_ADw9gC78PBzRm3aUP9uYrqHG3Khd` (`4b49bee`), `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS` (`4e6da7d`) and `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (`6cca870`): Vercel reports `isRollbackCandidate=false` for all three (2026-12-23T22:53Z). Earlier versions of this pack named them as targets. |
 | Do not use | `dpl_H43CaSaDUncWRauzPa4UnLDGVpSu` (same commit `7d8aa12`, built 2026-12-12T18:31:45Z, before `LEGAL_ENTITY_NAME` existed). |
 | Caveat | Vercel instant rollback reuses the old build. Server-rendered pages read environment variables at request time, so the legal name should render after rollback, but this has not been executed. After any rollback, check `/terms` and `/privacy` name the operator before treating it as complete. Rollback also returns Claude/Gemini to the pre-#240 model defaults. |
@@ -190,11 +192,29 @@ Signed-out visitors never reach a gated feature, but they do not see a 404:
 applies to signed-in users: it is enforced in `proxy.ts` and again in each API
 route, and tested in `test/release-scope.test.ts`. Row 4.13 is the live proof.
 
+### Signed-out and public-page re-check (2026-12-26 about 17:59 America/Toronto)
+
+Read-only production fetch on `871fa5e` / `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`.
+Confirmed again 2026-12-27T12:49:56Z.
+
+Public pages `/terms`, `/privacy`, `/support`, `/pricing` and
+`/.well-known/security.txt` all returned HTTP 200. Terms and privacy name
+operator Daniel Frydenberg. Contact is `itsokialready8@gmail.com`. Pricing
+shows Free 50 generations per month and Pro 2,000 generations per month with
+"Not open yet".
+
+Signed-out gated routes: `/ai-roundtable`, `/pipeline`, `/goal-hub` and
+`/settings` returned HTTP 307 to `/auth/signin`. `/api/goals`, `/api/teams`,
+`/api/jev/config` and `/api/llm/decisions/control` returned HTTP 401.
+`/api/auth/providers` listed `google` and `credentials`.
+
+This is signed-out evidence only. Rows 4.1-4.13 remain OPEN.
+
 ## 5. Paid signup closed
 
 | Check | Result | Observed |
 | --- | --- | --- |
-| `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z and again 2026-12-23T22:54:46Z on `871fa5e`, Vercel fetch of production |
+| `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z and again 2026-12-23T22:54:46Z on `871fa5e`, Vercel fetch of production. Re-checked 2026-12-26 about 17:59 America/Toronto and 2026-12-27T12:49Z: still "Not open yet", Free 50/mo, Pro 2,000/mo |
 | Checkout API | see 4.12 | |
 | Vercel Production env | **PASS: `PAID_SIGNUP_ENABLED` is absent from Production.** Project tab, all environments: only two entries, both Preview and branch-scoped (`true` on the `release/v1-reconcile-202...` branch, `false` on `release/v1-candidate`). Shared tab: no results | Owner screenshots 2026-12-23 20:45 and 20:46 EST, reviewed in the release chat session (not committed) |
 
@@ -224,6 +244,7 @@ monitor on `/api/health` would tighten it.
 | Drill run URL | [Run #38](https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/51484696031), manual, on `871fa5e`. Job ran 2026-12-24T01:41:47Z to 01:41:55Z (8 s) and failed on purpose. Its real check first read HTTP 200, `status=healthy`, `alertLevel=none` | GitHub Actions log, checked 2026-12-24T01:43Z |
 | Email received in operator inbox (time) | **RECEIVED** 2026-12-24T01:42:16Z (2026-12-23 20:42 EST), 21 s after the job failed. From `notifications@github.com`, subject "Run failed: Ops - Production Health Alert - main (871fa5e)", in the inbox | Owner report, confirmed independently by Gmail search |
 | First scheduled run on `main` after the drill (URL, result) | **PASS:** [run #39](https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/51493516768), scheduled, success, 2026-12-24T02:40:17Z on `871fa5e` | GitHub Actions, checked 2026-12-24 |
+| Later scheduled runs #39-#51 | **PASS:** every scheduled run from #39 through #51 succeeded on `871fa5e`. Latest at the Dec 26 re-check: [run #51](https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/52021433934), 2026-12-26T22:57:24Z (17:57 America/Toronto) | GitHub Actions, recorded 2026-12-26 and confirmed 2026-12-27. Runs #52 and #53 on 2026-12-27 also succeeded. |
 
 ## 7. Preview deployments
 
@@ -284,14 +305,14 @@ gate review.
 | Export | 4.9 | OPEN |
 | Account deletion | 4.10 | OPEN |
 | Paid signup closed | section 5, 4.11, 4.12 | OPEN: Production setting and pricing page PASS 2026-12-23; live checks 4.11 and 4.12 remain |
-| Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified) |
+| Gated features unavailable | section 4 signed-out check, 4.13 | OPEN (signed-out verified 2026-12-23, re-checked 2026-12-26 and 2026-12-27) |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
 | Budget ledger closed | section 3 | OPEN: 2026-12-14 smoke UNKNOWN (consoles read 0, owner-reported; app 30D view empty, screenshots); section 4 spend still to record |
-| Rollback target valid and names the operator | section 2 | PASS 2026-12-23 |
-| Production healthy | section 1 | PASS 2026-12-23T22:53:24Z, repeat after the final merge |
+| Rollback target valid and names the operator | section 2 | NEEDS RE-CHECK, no longer PASS: 2026-12-23 PASS is stale. 2026-12-26 Vercel reported `isRollbackCandidate=false` on recent production deployments including `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ` / `2245951`. 2026-12-27 Vercel list reported `isRollbackCandidate=true` for that deployment and for current `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`. Rollback not executed. |
+| Production healthy | section 1 | PASS 2026-12-26 about 22:59Z, confirmed 2026-12-27T12:49:48Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
 | Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: no dated record found; Neon keeps a `restore-check-20261128` branch, but what it proved is not recorded here. Owner to supply the record or defer it |
-| Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: supply the record or defer it |
+| Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | section 10, local/disposable harness 2026-12-27 | OPEN: local harness PASS 2026-12-27 is not production proof; scheduled maintenance recovery bound still has no dated record |
 | Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
 
 Order set by the owner, 2026-12-24 01:44 EST: signed-in run on production
@@ -319,3 +340,44 @@ the same decision. Nothing below is fixed yet:
 
 V1 is declared only when no row is OPEN and the owner has approved the final
 gate review. Section 8 was signed on 2026-12-23.
+
+## 10. Local reliability harness (2026-12-27, not production)
+
+This is isolated local/disposable instance proof. It is not production
+evidence and it does not close the signed-in production run, budget ledger,
+database backup/recovery rehearsal, or owner final-gate sign-off.
+
+Command, run 2026-12-27T12:52:46Z to 12:54:16Z on branch
+`claude/project-thread-01s7wh` at `f707079ab434f2027f43d18425db892dc29dfd83`
+(docs-only on top of production app code `871fa5e`):
+
+```bash
+bash scripts/reliability-check.sh --base-url http://localhost:3000 --start-server
+```
+
+The instance used a disposable local PostgreSQL database
+`multillm_reliability` with all 9 Prisma migrations applied, local Redis on
+`127.0.0.1:6379`, and `next start` on port 3000. The harness was never pointed
+at `https://multi-llm-chat-assistant.vercel.app`.
+
+| Check | Result |
+| --- | --- |
+| Degraded dependency slice | PASS: 4 files, 41 tests. `test/api-health-route.test.ts` 24, `test/api-admin-status-route.test.ts` 11, `test/cache.test.ts` 2, `test/rate-limit.test.ts` 4 |
+| Build and local production server | PASS: webpack build succeeded; server ready after 2s |
+| `/api/health` probe | PASS: 30 requests, concurrency 6, 0 failures, p95 73ms (threshold 750ms) |
+| `/api/health?metrics=1` probe | PASS: 30 requests, concurrency 6, 0 failures, p95 29ms (threshold 750ms) |
+| Healthy baseline payload, captured after the harness at 2026-12-27T12:54:23Z | HTTP 200, `status=healthy`, `summary.coreAvailability=available`, `degradedChecks=[]`, `alertLevel=none`, `shouldPage=false`. Database connected, schema current. Local cache and rate limit were Redis-backed and connected. Sidecar disabled. Providers OpenAI, Claude (Anthropic), Google AI |
+| `/api/health?metrics=1` baseline | Same healthy summary; `metrics` object present |
+| Harness exit | `Reliability check passed` (exit 0) |
+
+Caveats:
+- Local Redis cache and Redis rate limiting differ from production, which
+  reported in-memory cache and PostgreSQL distributed rate limiting.
+- Local `/api/health` `release.commitSha` was null because Vercel git env is
+  absent on this disposable instance.
+- A first harness attempt in the same VM failed 6 tests because the operator
+  shell had exported `NODE_ENV=production` and `RATE_LIMIT_BACKEND=postgres`
+  into the Vitest process. That run is discarded. The passing run used a clean
+  environment.
+- This harness does not measure the scheduled maintenance recovery bound.
+- No production failure was induced. No vendor call was made.
