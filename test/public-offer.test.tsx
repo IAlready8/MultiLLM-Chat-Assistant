@@ -87,6 +87,13 @@ describe('getPublicOffer', () => {
 })
 
 describe('pricing page', () => {
+  it('does not describe personas as reusable', async () => {
+    render(await PricingPage())
+    const text = document.body.textContent ?? ''
+    expect(text).not.toMatch(/Reusable personas/i)
+    expect(text).toMatch(/Save and edit personas/i)
+  })
+
   it('shows the live price, both allowances and how to subscribe', async () => {
     render(await PricingPage())
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Compare AI providers on your own briefs')
