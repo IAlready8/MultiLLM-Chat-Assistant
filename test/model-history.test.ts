@@ -46,6 +46,30 @@ describe('model attribution and ordering', () => {
     expect(history.map(message => message.content)).toEqual(['Before reload', 'Historical answer', 'After reload', 'Current answer', 'Next question'])
   })
 
+  it('pairs prior turns with another model’s answers when a provider joins later', () => {
+    const joining = { id: 'claude-1', provider: 'anthropic', model: 'claude-haiku-4-5-20251001' }
+    const history = buildModelHistory([
+      { id: 'turn-1', role: 'user', content: 'Say hello in one short sentence.' },
+      { role: 'assistant', content: 'Hello there!', provider: 'openai', model: 'gpt-4o-mini', instanceId: 'openai-1', turnId: 'turn-1' },
+      { id: 'turn-2', role: 'user', content: 'Write a 1,000-word story about a lighthouse keeper.' },
+      { role: 'assistant', content: 'The lamp was already lit.', provider: 'openai', model: 'gpt-4o-mini', instanceId: 'openai-1', turnId: 'turn-2' },
+      { id: 'turn-3', role: 'user', content: 'Compare solar and wind power in 3 short bullet points.' },
+    ], joining)
+    expect(history.map(message => message.content)).toEqual([
+      'Say hello in one short sentence.',
+      'Hello there!',
+      'Write a 1,000-word story about a lighthouse keeper.',
+      'The lamp was already lit.',
+      'Compare solar and wind power in 3 short bullet points.',
+    ])
+    expect(history.filter(message => message.role === 'user').map(message => message.content)).toEqual([
+      'Say hello in one short sentence.',
+      'Write a 1,000-word story about a lighthouse keeper.',
+      'Compare solar and wind power in 3 short bullet points.',
+    ])
+    expect(history.at(-1)).toEqual({ role: 'user', content: 'Compare solar and wind power in 3 short bullet points.' })
+  })
+
   it('orders durable responses by the user turn and selected model position', () => {
     const base = { conversationId: 'conversation', createdAt: new Date() }
     const messages: Message[] = [

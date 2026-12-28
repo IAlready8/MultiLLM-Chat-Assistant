@@ -7,6 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
 import { apiClient } from '@/lib/api-client'
+import { getAllModels } from '@/lib/model-catalog'
+import { estimateCostPer1kTokens } from '@/lib/model-pricing'
 import type { Conversation, Message } from '@/types/prisma'
 
 type DashboardProviderUsage = {
@@ -51,17 +53,24 @@ type ResponseSample = {
   content: string
 }
 
-const COST_PER_1K_TOKENS: Record<string, number> = {
-  openai: 0.03,
-  anthropic: 0.015,
-  'google ai': 0.001,
-  googleai: 0.001,
-  openrouter: 0.01,
-  grok: 0.02,
-  kimi: 0.009,
-}
+const MODEL_PROVIDER = new Map(
+  getAllModels(true).map((model) => [model.id.toLowerCase(), model.provider]),
+)
 
 const normalizeKey = (value: string) => value.toLowerCase().trim()
+
+const providerIdFromLabel = (label: string) => {
+  const key = normalizeKey(label)
+  if (key === 'google ai' || key === 'googleai') return 'googleai'
+  return key.replace(/\s+/g, '')
+}
+
+const costPer1kTokens = (modelOrProvider: string, inferredProvider: string) => {
+  const modelId = modelOrProvider.trim()
+  const provider =
+    MODEL_PROVIDER.get(modelId.toLowerCase()) ?? providerIdFromLabel(inferredProvider)
+  return estimateCostPer1kTokens(provider, MODEL_PROVIDER.has(modelId.toLowerCase()) ? modelId : null)
+}
 
 const inferProviderFromName = (name: string) => {
   const key = normalizeKey(name)
@@ -99,12 +108,7 @@ const buildModelRows = (
     const avgTokens = usageCount > 0 ? tokens / usageCount : 0
     const tokensPerSecond =
       responseTime > 0 ? Math.round(avgTokens / (responseTime / 1000)) : 0
-    const providerKey = normalizeKey(providerName)
-    const fallbackCost = COST_PER_1K_TOKENS[providerKey] ?? 0
-    const inferredCost =
-      tokens > 0 && usageCount > 0
-        ? (tokens / 1000) * fallbackCost / usageCount
-        : fallbackCost
+    const inferredCost = costPer1kTokens(model.provider, providerName)
     const errors = model.errors ?? providerUsage?.errors ?? 0
     const successRate =
       typeof model.successRate === 'number'
@@ -120,7 +124,7 @@ const buildModelRows = (
       responseTime,
       tokensPerSecond,
       successRate,
-      cost: round(inferredCost, 4),
+      cost: round(inferredCost, 6),
       usageCount,
     }
   })
@@ -137,7 +141,7 @@ const buildModelRows = (
         ? Math.round(avgTokens / (provider.avgResponseTime / 1000))
         : 0
     const successRate = round((Math.max(provider.requests - provider.errors, 0) / requests) * 100, 1)
-    const cost = COST_PER_1K_TOKENS[normalizeKey(provider.provider)] ?? 0
+    const cost = costPer1kTokens(provider.provider, provider.provider)
 
     return {
       id: normalizeKey(provider.provider).replace(/\s+/g, '-'),
@@ -146,7 +150,7 @@ const buildModelRows = (
       responseTime: provider.avgResponseTime,
       tokensPerSecond,
       successRate,
-      cost: round(cost, 4),
+      cost: round(cost, 6),
       usageCount: provider.requests,
     }
   })
@@ -358,7 +362,7 @@ export default function ComparisonPage() {
 
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Est. Cost per 1K tokens</span>
-                    <span className="text-sm font-medium">${model.cost.toFixed(4)}</span>
+                    <span className="text-sm font-medium">${model.cost.toFixed(6)}</span>
                   </div>
 
                   <div className="flex justify-between pt-2">
@@ -399,7 +403,7 @@ export default function ComparisonPage() {
                       </td>
                       <td className="py-2">{model.tokensPerSecond}</td>
                       <td className="py-2">{model.successRate}%</td>
-                      <td className="py-2">${model.cost.toFixed(4)}</td>
+                      <td className="py-2">${model.cost.toFixed(6)}</td>
                     </tr>
                   ))}
                 </tbody>

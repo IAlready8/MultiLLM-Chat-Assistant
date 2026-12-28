@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getAllModels } from '@/lib/model-catalog'
 import {
+  estimateCostPer1kTokens,
   estimateModelCost,
   MODEL_COST_BASIS,
   MODEL_RATES,
@@ -64,6 +65,20 @@ describe('resolveTokenRates', () => {
         `${model} output rate must not undercut its input rate`,
       ).toBeGreaterThanOrEqual(rates.inputPerMillion)
     }
+  })
+})
+
+describe('estimateCostPer1kTokens', () => {
+  it.each([
+    ['openai', 'gpt-4o-mini', 0.000375],
+    ['anthropic', 'claude-haiku-4-5-20251001', 0.003],
+    ['googleai', 'gemini-3.5-flash-lite', 0.0014],
+  ] as const)('prices %s %s from the published per-model rates', (provider, model, expected) => {
+    expect(estimateCostPer1kTokens(provider, model)).toBe(expected)
+    const rates = MODEL_RATES[model]
+    expect(estimateCostPer1kTokens(provider, model)).toBe(
+      ((rates.inputPerMillion + rates.outputPerMillion) / 2) / 1_000,
+    )
   })
 })
 

@@ -275,6 +275,21 @@ export function estimateModelCost(
   }
 }
 
+/**
+ * Blended USD cost per 1,000 tokens from the published input/output rates.
+ *
+ * Comparison metrics only have a combined token total, so this uses the
+ * midpoint of the model's input and output list prices. Surfaces that know
+ * the prompt/completion split should keep using `estimateModelCost`.
+ */
+export function estimateCostPer1kTokens(
+  provider: string,
+  model: string | null | undefined,
+): number {
+  const { rates } = resolveTokenRates(provider, model)
+  return roundUsd(((rates.inputPerMillion + rates.outputPerMillion) / 2) / 1_000)
+}
+
 /** Fixed label every surface rendering these numbers must show. */
 export const MODEL_COST_BASIS =
   'Published list prices applied to recorded token counts. Estimate only, not an invoice.'

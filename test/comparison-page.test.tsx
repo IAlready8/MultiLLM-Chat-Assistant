@@ -89,6 +89,8 @@ describe('saved response comparison', () => {
     expect(screen.getAllByText('Success rate').length).toBeGreaterThan(0)
     expect(screen.getAllByText('75%').length).toBeGreaterThan(0)
     expect(screen.queryByText('Accuracy')).not.toBeInTheDocument()
+    expect(screen.getAllByText('$0.000375').length).toBeGreaterThan(0)
+    expect(screen.queryByText('$0.0334')).not.toBeInTheDocument()
   })
 
   it('retries a failed selected conversation without reloading the page', async () => {

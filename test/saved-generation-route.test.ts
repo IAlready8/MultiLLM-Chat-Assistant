@@ -115,4 +115,27 @@ describe('saved stream completion contract', () => {
     expect(signal.aborted).toBe(true)
     await vi.waitFor(() => expect(mocks.finish).toHaveBeenCalledWith('user', 'generation', 'partial', 'canceled', expect.any(Object)))
   })
+  it('aborts the vendor stream when the client request signal fires and keeps the stopped reply', async () => {
+    const client = new AbortController()
+    let signal!: AbortSignal
+    mocks.stream.mockImplementation(async function* (request: ProviderRequest) {
+      signal = request.signal!
+      yield 'partial'
+      signal.throwIfAborted()
+      await new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
+      yield 'full completion that must not be saved'
+    })
+    const response = await POST(new NextRequest('http://localhost/api/llm/stream', {
+      method: 'POST',
+      body: JSON.stringify(input),
+      signal: client.signal,
+    }))
+    const reader = response.body!.getReader()
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain('partial')
+    client.abort()
+    expect(signal.aborted).toBe(true)
+    await vi.waitFor(() => expect(mocks.finish).toHaveBeenCalledWith('user', 'generation', 'partial', 'canceled', expect.any(Object)))
+    expect(mocks.finish.mock.calls.some(call => call[3] === 'complete')).toBe(false)
+    expect(mocks.finish.mock.calls.some(call => String(call[2]).includes('full completion'))).toBe(false)
+  })
 })
