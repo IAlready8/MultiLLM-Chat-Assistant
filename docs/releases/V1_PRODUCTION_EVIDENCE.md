@@ -125,7 +125,7 @@ Signed-in production run on `2c6f173`, 2026-12-28 UTC.
 
 | # | Step | Pass condition | Evidence (time UTC, screenshot file or note) | Result |
 | --- | --- | --- | --- | --- |
-| 4.1 | A: Create account via `/auth/register` with Google | lands signed in, new workspace | 2026-12-28 about 16:21Z. Account A signed in via Google on production. Note: the account had 3 pre-existing failed calls in 30D history; `/billing` started at 3/50. | PASS |
+| 4.1 | A: Create account via `/auth/register` with Google | lands signed in, new workspace | 2026-12-28 about 16:21Z. Account A signed in via Google on production. Note: the account had 3 pre-existing failed calls in 30D history; `/billing` started at 3/50, so this was a sign-in to an existing account, not a new sign-up. Creating account B (4.8) can prove sign-up. | OPEN (sign-up not shown) |
 | 4.2 | A: sign out, sign in again | same workspace returns | 2026-12-28T16:26:56Z to 16:27:10Z. Signed out to `/auth/signin`, signed back in via Google account A. Same workspace/conversations (`cmy7hkz1s000507l2ytk63k64`) and billing count (`7/50`) returned. | PASS |
 | 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, saving tests each key by itself (use Test or the re-check icon to repeat) | each key shows "Connected"; saved keys are not shown back | 2026-12-28T16:21Z. OpenAI (`Connected 673ms`) and Claude (`Connected 176ms`) saved and masked (`Configured. Enter a new key to replace.`). Google AI key not entered yet. | OPEN (partial) |
 | 4.4 | A: `/multi-chat`, only OpenAI active, in "Active Models" remove Claude and Gemini and switch OpenAI from GPT-4o to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` (second tab) rises by 1 | 2026-12-28T16:23:23Z to 16:23:28Z. OpenAI `gpt-4o-mini` only, streamed reply completed, `/billing` rose 3/50 to 4/50. | PASS |
@@ -323,7 +323,7 @@ misleading persona text listed in section 9 was later fixed by PR #257
 
 | V1 claim | Evidence | State |
 | --- | --- | --- |
-| Google sign-up | 4.1, 4.2 | PASS 2026-12-28 on `2c6f173` (account A already existed; 4.1 started at billing 3/50) |
+| Google sign-up | 4.1, 4.2 | OPEN: 4.2 sign-in PASS 2026-12-28 on `2c6f173`; 4.1 used an account that already existed (billing started at 3/50), so a new sign-up is still unproven |
 | Own keys saved in Settings | 4.3 | OPEN (partial): OpenAI and Claude connected and masked; Google AI key not entered |
 | Streaming and Stop | 4.4, 4.5 | FAIL: 4.4 PASS; 4.5 vendor half FAIL 2026-12-28. See section 4 and section 9 |
 | Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN (partial/defect): 2-provider comparison saved; Google AI not configured; Claude re-answered earlier turns |
@@ -365,13 +365,20 @@ More false or misleading text on `871fa5e`, found in the 2026-12-24 review.
 New production defects observed on the 2026-12-28 signed-in run on `2c6f173`:
 - 4.5 Stop does not cancel the backend/vendor stream or persist a partial
   Stopped state. After reload the full story was saved with no "Stopped"
-  marker.
+  marker. Cause per the Vercel docs: `vercel.json` does not set
+  `supportsCancellation` for `app/api/llm/stream/route.ts`, so the function is
+  never told that the browser left. A fix is prepared and passes local tests,
+  but is not merged; only a repeat of 4.5 on production can close this.
 - 4.6 adding a provider mid-conversation causes it to re-answer prior user
   turns. Adding Claude on turn 3 caused Claude to answer turns 1 and 2 as
-  well as turn 3.
+  well as turn 3. Cause, from the code: `lib/model-history.ts` sends a model
+  every earlier user message, including those it never answered, so it sees
+  several open questions in a row. Not fixed.
 - `/comparison` Model Metrics `est. cost per 1K tokens` displays inflated
   values (`$0.0334` for `gpt-4o-mini`, `$0.0222` for
   `claude-haiku-4-5-20251001`) versus actual recorded spend.
+  Cause: hard-coded provider rates in `app/comparison/page.tsx`. A fix that uses
+  recorded spend is prepared and passes local tests, but is not merged.
 
 V1 is declared only when no row is OPEN and the owner has approved the final
 gate review. Section 8 was signed on 2026-12-23.
