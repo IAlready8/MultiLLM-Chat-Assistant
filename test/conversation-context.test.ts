@@ -188,6 +188,38 @@ describe('server-authoritative conversation context', () => {
     ])
   })
 
+  it('pairs a joining provider with a canceled partial prior reply', async () => {
+    addTurn(1)
+    add({ role: 'user', content: 'Write a 1,000-word story about a lighthouse keeper.', clientId: turnId(2) }, 20_000)
+    add({ ...answer, content: 'The lamp was already lit when', turnId: turnId(2), position: 0, generationStatus: 'canceled' }, 20_010)
+    add({ role: 'user', content: 'Compare solar and wind power in 3 short bullet points.', clientId: turnId(3) }, 30_000)
+    const context = await assembleServerHistory('owner', input(3, {
+      provider: 'anthropic',
+      model: 'claude-haiku-4-5-20251001',
+      instanceId: 'claude-1',
+    }))
+    expect(context.messages.map(message => message.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user'])
+    expect(context.messages[3].content).toContain('The lamp was already lit when')
+    expect(context.messages.at(-1)).toEqual({ role: 'user', content: 'Compare solar and wind power in 3 short bullet points.' })
+  })
+
+  it('drops a joining provider’s prior turn when the only reply failed empty', async () => {
+    addTurn(1)
+    add({ role: 'user', content: 'Write a 1,000-word story about a lighthouse keeper.', clientId: turnId(2) }, 20_000)
+    add({ ...answer, content: '', turnId: turnId(2), position: 0, generationStatus: 'failed' }, 20_010)
+    add({ role: 'user', content: 'Compare solar and wind power in 3 short bullet points.', clientId: turnId(3) }, 30_000)
+    const context = await assembleServerHistory('owner', input(3, {
+      provider: 'anthropic',
+      model: 'claude-haiku-4-5-20251001',
+      instanceId: 'claude-1',
+    }))
+    expect(context.messages).toEqual([
+      { role: 'user', content: 'Question 1' },
+      { role: 'assistant', content: 'Answer 1' },
+      { role: 'user', content: 'Compare solar and wind power in 3 short bullet points.' },
+    ])
+  })
+
   it('rejects another account and unsaved turns before loading history', async () => {
     addTurn(1)
     await expect(assembleServerHistory('intruder', input(1))).rejects.toMatchObject({ status: 404, code: 'CONVERSATION_NOT_FOUND' })
