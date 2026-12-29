@@ -17,6 +17,9 @@ export type ModelHistoryTurn = { key: string; messages: ModelHistoryMessage[] }
 
 export const PREAMBLE_TURN_KEY = '__preamble__'
 
+const isCompleteAssistant = (message: HistoryMessage) =>
+  message.role === 'assistant' && Boolean(message.content.trim()) && (!message.generationStatus || message.generationStatus === 'complete')
+
 export function buildModelHistoryTurns(messages: HistoryMessage[], instance: { id: string; provider: string; model: string }): ModelHistoryTurn[] {
   const hasInstanceHistory = messages.some(message => message.instanceId === instance.id)
   const instanceTurns = new Set(messages.filter(message => message.instanceId === instance.id && message.turnId).map(message => message.turnId))
@@ -36,6 +39,14 @@ export function buildModelHistoryTurns(messages: HistoryMessage[], instance: { i
   for (const message of compatible) {
     if (message.role === 'assistant' && message.turnId) latest.set(message.turnId, message)
   }
+  // A newly added provider has no answers of its own. Pair each earlier user
+  // turn with another model's completed reply so the joiner sees context
+  // instead of a run of unanswered prompts it would try to answer again.
+  const fallback = new Map<string, HistoryMessage>()
+  for (const message of messages) {
+    if (!message.turnId || !isCompleteAssistant(message) || instanceTurns.has(message.turnId) || latest.has(message.turnId)) continue
+    fallback.set(message.turnId, message)
+  }
   const userTurns = new Set(compatible.filter(message => message.role === 'user').map(message => message.id || message.clientId).filter(Boolean))
   const turns: ModelHistoryTurn[] = []
   let current: ModelHistoryTurn | undefined
@@ -52,8 +63,8 @@ export function buildModelHistoryTurns(messages: HistoryMessage[], instance: { i
       turns.push(current)
     }
     current.messages.push({ role: message.role, content: message.content })
-    const answer = turn ? latest.get(turn) : undefined
-    if (answer) current.messages.push({ role: answer.role, content: answer.content })
+    const answer = turn ? latest.get(turn) ?? fallback.get(turn) : undefined
+    if (answer) current.messages.push({ role: 'assistant', content: answer.content })
   })
   return turns
 }

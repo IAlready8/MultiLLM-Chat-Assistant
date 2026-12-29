@@ -2,6 +2,14 @@
   "buildCommand": "node scripts/build-deployment.mjs",
   "installCommand": "npm ci",
   "framework": "nextjs",
+  "functions": {
+    "app/api/llm/stream/route.ts": {
+      "supportsCancellation": true
+    },
+    "app/api/llm/chat/route.ts": {
+      "supportsCancellation": true
+    }
+  },
   "headers": [
     {
       "source": "/api/(.*)",

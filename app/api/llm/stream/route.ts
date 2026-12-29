@@ -29,6 +29,9 @@ export async function POST(request: NextRequest) {
       input = parsed
     }
     const controller = new AbortController()
+    const abortFromClient = () => controller.abort(request.signal.reason)
+    if (request.signal.aborted) abortFromClient()
+    else request.signal.addEventListener('abort', abortFromClient, { once: true })
     const signal = AbortSignal.any([request.signal, controller.signal, AbortSignal.timeout(45_000)])
     const call = await prepareProviderCall(auth.user.id, input, signal)
     let persistence: Parameters<typeof createCompletionStream>[5]
