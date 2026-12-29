@@ -131,6 +131,17 @@ describe('model attribution and ordering', () => {
     expect(rolesAlternate(history)).toBe(true)
   })
 
+  it('drops a prior user turn that never received a reply', () => {
+    const history = buildModelHistory([
+      { id: 'turn-1', role: 'user', content: 'History turn 1' },
+      { id: 'turn-2', role: 'user', content: 'History turn 2' },
+      { role: 'assistant', content: 'answer:qa-fast', provider: 'openai', model: 'gpt-4o-mini', instanceId: 'openai-1', turnId: 'turn-2', generationStatus: 'complete' },
+      { id: 'turn-3', role: 'user', content: 'History turn 3' },
+    ], { id: 'openai-1', provider: 'openai', model: 'gpt-4o-mini' })
+    expect(history.map(message => message.content)).toEqual(['History turn 2', 'answer:qa-fast', 'History turn 3'])
+    expect(rolesAlternate(history)).toBe(true)
+  })
+
   it('does not send consecutive user messages to the original provider after a canceled turn', () => {
     const history = buildModelHistory([
       { id: 'turn-1', role: 'user', content: 'Name one planet in one word.' },
