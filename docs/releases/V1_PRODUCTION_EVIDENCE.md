@@ -74,7 +74,8 @@ break a cap.
 | 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | UNKNOWN (owner does not remember) | consoles show 0, NOT RECONCILED, see below | not established | ACCEPTED BY OWNER 2026-12-28, pending final sign-off |
 | 2026-12-28 | Signed-in run on `2c6f173` (section 4) | openai `gpt-4o-mini` x3 (1,657 input / 1,682 output tokens); anthropic `claude-haiku-4-5-20251001` x1 (48 input / 1,431 output tokens); googleai `gemini-3.5-flash-lite` x0 (key not configured; later DEFERRED by owner 2026-12-29) | 4 | App Analytics recorded OpenAI USD 0.00 and Anthropic USD 0.01. Provider billing pages were not used for this row. | USD 0.01 recorded for this run | within USD 0.05 OpenAI/run caps and CAD 2.00 total |
 | 2026-12-29 | Retest on `2556dac` | 3 sends = gpt-4o-mini x3 runs + claude-haiku-4-5 x1 run (4 generations; billing 7/50 to 11/50) | 4 generations | App-recorded USD; UI rounds to cents | included in 2026-12-30 running total | within caps |
-| 2026-12-30 | Join retest on `5591ad2` | 3 sends = gpt-4o-mini x3 runs (+76 in / +101 out tokens) + claude-haiku-4-5 x1 run (+35 in / +65 out) (4 generations; billing 11/50 to 15/50). Estimated cost of this retest about USD 0.0004 | 4 generations | App-recorded USD; UI rounds to cents | included in 2026-12-30 running total | within caps |
+| 2026-12-30 | Join retest on `5591ad2` (empty stopped turn) | 3 sends = gpt-4o-mini x3 runs (+76 in / +101 out tokens) + claude-haiku-4-5 x1 run (+35 in / +65 out) (4 generations; billing 11/50 to 15/50). Estimated cost of this retest about USD 0.0004 | 4 generations | App-recorded USD; UI rounds to cents | included in later 2026-12-30 running total | within caps |
+| 2026-12-30 | Partial-text join retest on `5591ad2` | 3 sends = 4 generations (billing 15/50 to 19/50). gpt-4o-mini +3 runs (+394 in / +472 out tokens, est about USD 0.00034); claude-haiku-4-5 +1 run (+401 in / +125 out, est about USD 0.00103) | 4 generations | App-recorded USD; UI rounds to cents; estimates use list prices | included in 2026-12-30 about 00:25Z running total | within caps |
 
 Console reading, owner-reported 2026-12-24 00:14 to 00:17 EST (no screenshots
 received): Anthropic Console, last 30 days: USD 0.00, 0 tokens in, 0 out.
@@ -116,14 +117,16 @@ cost about USD 0.041 per call at the 4,096-token cap, so two such calls could
 break the USD 0.05 OpenAI run cap. The Settings key test only lists models
 (`lib/provider-key-test.ts`, `GET /v1/models`), so it is not a generation.
 
-Running totals, Analytics 30D, 2026-12-30 about 00:05Z, on `5591ad2`:
-Recorded Spend total $0.02 (output $0.02). `claude-haiku-4-5-20251001` 3 runs,
-138/2,871 tokens, $0.01. `gpt-4o-mini` 9 runs, 1,831/1,956 tokens, $0.00
-recorded (est about USD 0.0015). Pre-existing `claude-3-sonnet` 2 runs $0.00
-and `gpt-5.6-sol` 1 run $0.00. 15 generations. No single call exceeded USD
-0.05; OpenAI total well under USD 0.05. Analytics 30D top cards: Total
-Requests 10, Tokens 6,687, Est. Cost $0.02, Success 70.0% (3 errors), Avg
-8264ms. UI rounds to cents.
+Running totals, Analytics 30D, 2026-12-30 about 00:25Z, on `5591ad2`:
+Recorded spend $0.02 total over 19 generations. `gpt-4o-mini` 12 runs,
+2,225/2,428 tokens, $0.00 recorded (est about USD 0.0018).
+`claude-haiku-4-5` 4 runs, 539/2,996 tokens, $0.02 recorded (est about USD
+0.0155). Pre-existing `claude-3-sonnet` 2 runs $0.00 and `gpt-5.6-sol` 1 run
+$0.00. No single call exceeded USD 0.05; OpenAI total well under USD 0.05.
+Analytics 30D top cards: Total Requests 13, Tokens 7,698, Est. Cost $0.02,
+Success 76.9% (3 errors), Avg 6704ms. UI rounds to cents. Estimates use list
+prices. Earlier 00:05Z totals (15 generations, Total Requests 10) are
+superseded by this reading.
 
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
 
@@ -141,8 +144,9 @@ Signed-in production run history. None of these signed-in rows ran on
 - 2026-12-28 rows 4.1-4.13 ran on `2c6f173` (PR #257).
 - PR #259 merged as `2556dac` (2026-12-29). Retest on `2556dac`
   2026-12-29 22:30-22:31Z.
-- PR #260 merged as `5591ad2` (2026-12-29T23:56:16Z). Join retest on
-  `5591ad2` 2026-12-30 00:04Z.
+- PR #260 merged as `5591ad2` (2026-12-29T23:56:16Z). Empty-stopped-turn
+  join retest on `5591ad2` 2026-12-30 00:04Z. Partial-text stopped-turn
+  join retest on `5591ad2` 2026-12-30 about 00:24Z.
 
 | # | Step | Pass condition | Evidence (time UTC, screenshot file or note) | Result |
 | --- | --- | --- | --- | --- |
@@ -150,8 +154,8 @@ Signed-in production run history. None of these signed-in rows ran on
 | 4.2 | A: sign out, sign in again | same workspace returns | On `2c6f173`, 2026-12-28T16:26:56Z to 16:27:10Z. Signed out to `/auth/signin`, signed back in via Google account A. Same workspace/conversations (`cmy7hkz1s000507l2ytk63k64`) and billing count (`7/50`) returned. | PASS |
 | 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, saving tests each key by itself (use Test or the re-check icon to repeat) | each key shows "Connected"; saved keys are not shown back | On `2c6f173`, 2026-12-28T16:21Z. OpenAI (`Connected 673ms`) and Claude (`Connected 176ms`) saved and masked (`Configured. Enter a new key to replace.`). Google AI key not entered. Owner deferred Gemini / Google AI on 2026-12-29 because no Google AI key. | OPENAI+CLAUDE PASS; GOOGLE AI DEFERRED |
 | 4.4 | A: `/multi-chat`, only OpenAI active, in "Active Models" remove Claude and Gemini and switch OpenAI from GPT-4o to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` (second tab) rises by 1 | On `2c6f173`, 2026-12-28T16:23:23Z to 16:23:28Z. OpenAI `gpt-4o-mini` only, streamed reply completed, `/billing` rose 3/50 to 4/50. | PASS |
-| 4.5 | A: same tab, ask for a long answer (for example a 1,000-word story), press Stop while text is still arriving. After the 4.6 reload, look at this reply again | text stops and the reply says "Stopped"; attempt still counted; after the reload it is still partial and marked "Stopped". A full answer there means Stop did not reach the vendor: record it as a FAIL of the vendor half | FAIL on `2c6f173`, 2026-12-28T16:23:46Z; reload check 16:24:25Z. Clicked "Stop generation" mid-stream on a 1,000-word story. UI froze mid-sentence and `/billing` rose 4/50 to 5/50, but after reload the full about 1,250-word story was saved with no "Stopped" marker. PASS on `2556dac`, 2026-12-29: Stop at 22:30:40Z, UI stopped mid-sentence with "Stopped"; after reload 22:31:17Z still partial and marked Stopped. | PASS on `2556dac` (was FAIL on `2c6f173`) |
-| 4.6 | A: same tab, add Claude and Gemini back, confirm GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, send one brief. Reload, reopen the conversation, then open it in `/comparison` | three answers saved and still shown after reload and side by side in `/comparison`; count rises by 3 | On `2c6f173`, 2026-12-28T16:23:58Z to 16:24:18Z. 2-provider comparison (`gpt-4o-mini` + `claude-haiku-4-5-20251001`). Both answers saved and shown after reload and side by side in `/comparison`; `/billing` rose 5/50 to 7/50. Google AI / Gemini third provider DEFERRED by owner 2026-12-29 (no Google AI key), not PASS. Provider-join defect FAIL on `2c6f173` 2026-12-28 and still FAIL on `2556dac` 2026-12-29T22:30:51Z: Claude joining on turn 3 re-answered the stopped turn 2 with a full lighthouse story. Join retest on `5591ad2` 2026-12-30: turn 1 00:04:02Z "Mars."; turn 2 sent 00:04:28Z, Stop at 00:04:30Z BEFORE any text arrived (0 output tokens); turn 3 00:04:43Z with gpt-4o-mini + claude-haiku-4-5, done 00:04:49Z; Claude answered ONLY the solar/wind prompt (first line: "Solar converts sunlight directly into electricity; wind converts air movement into electricity"). Screenshots: `join-retest-5591ad2-chat.webp`, `join-retest-5591ad2-analytics-30d.webp`. | OPEN / partial: 2-provider comparison saved; Gemini DEFERRED; join PASS for empty-stopped-turn on `5591ad2`; partial-text stopped-turn join NOT yet re-verified |
+| 4.5 | A: same tab, ask for a long answer (for example a 1,000-word story), press Stop while text is still arriving. After the 4.6 reload, look at this reply again | text stops and the reply says "Stopped"; attempt still counted; after the reload it is still partial and marked "Stopped". A full answer there means Stop did not reach the vendor: record it as a FAIL of the vendor half | FAIL on `2c6f173`, 2026-12-28T16:23:46Z; reload check 16:24:25Z. Clicked "Stop generation" mid-stream on a 1,000-word story. UI froze mid-sentence and `/billing` rose 4/50 to 5/50, but after reload the full about 1,250-word story was saved with no "Stopped" marker. PASS on `2556dac`, 2026-12-29: Stop at 22:30:40Z, UI stopped mid-sentence with "Stopped"; after reload 22:31:17Z still partial and marked Stopped. Re-confirmed PASS on `5591ad2` 2026-12-30: turn 2 sent 00:24:25Z, a full story sentence visible at 00:24:29Z, Stop returned 00:24:30Z, reply stopped mid-sentence; after reload still partial (ending "One fateful evening, as the sun dipped") and marked Stopped. | PASS on `2556dac` and re-confirmed on `5591ad2` (was FAIL on `2c6f173`) |
+| 4.6 | A: same tab, add Claude and Gemini back, confirm GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, send one brief. Reload, reopen the conversation, then open it in `/comparison` | three answers saved and still shown after reload and side by side in `/comparison`; count rises by 3 | On `2c6f173`, 2026-12-28T16:23:58Z to 16:24:18Z. 2-provider comparison (`gpt-4o-mini` + `claude-haiku-4-5-20251001`). Both answers saved and shown after reload and side by side in `/comparison`; `/billing` rose 5/50 to 7/50. Google AI / Gemini third provider DEFERRED by owner 2026-12-29 (no Google AI key), not PASS. Provider-join defect FAIL on `2c6f173` 2026-12-28 and still FAIL on `2556dac` 2026-12-29T22:30:51Z: Claude joining on turn 3 re-answered the stopped turn 2 with a full lighthouse story. Empty-stopped-turn join retest on `5591ad2` 2026-12-30: turn 1 00:04:02Z "Mars."; turn 2 sent 00:04:28Z, Stop at 00:04:30Z BEFORE any text arrived (0 output tokens); turn 3 00:04:43Z with gpt-4o-mini + claude-haiku-4-5, done 00:04:49Z; Claude answered ONLY the solar/wind prompt (first line: "Solar converts sunlight directly into electricity; wind converts air movement into electricity"). Screenshots: `join-retest-5591ad2-chat.webp`, `join-retest-5591ad2-analytics-30d.webp`. Partial-text stopped-turn join retest on `5591ad2` 2026-12-30: turn 1 about 00:24Z, gpt-4o-mini only, "Mars."; turn 2 sent 00:24:25Z, gpt-4o-mini only; a full story sentence was visible at 00:24:29Z and Stop returned at 00:24:30Z; the reply stopped mid-sentence; after reload it was still partial (ending "One fateful evening, as the sun dipped") and marked Stopped; turn 3 sent 00:24:41Z with gpt-4o-mini + claude-haiku-4-5-20251001, both done by 00:24:46Z; Claude first line "# Solar vs. Wind Power"; Claude answered ONLY the solar/wind prompt and did not re-answer the planet or lighthouse prompts. Screenshots: `join-partial-stop-5591ad2-turn3.png`, `join-partial-stop-5591ad2-analytics-30d.png`. | OPEN / partial: 2-provider comparison saved; Gemini not PASS; provider-join PASS on `5591ad2` for both empty and partial-text stopped-turn cases |
 | 4.7 | A: open `/api/conversations`, note one conversation `id` | JSON list shown | On `2c6f173`, 2026-12-28T16:25:27Z. `/api/conversations` returned HTTP 200 JSON list; recorded id `cmy7hkz1s000507l2ytk63k64`. | PASS |
 | 4.8 | B: create account, open `/api/conversations/<A id>` | HTTP 404 "Conversation not found"; B's list is empty | Not run. Waiting on throwaway Google account B for cross-account 404 check on `/api/conversations/cmy7hkz1s000507l2ytk63k64`. No signed-in commit applies until this runs. | OPEN |
 | 4.9 | A: Settings, Advanced: "Download account data", then "Download conversation archive" with a throwaway password of at least 12 characters, then choose the file, type the password again and press "Open archive as JSON" | JSON downloads and contains no key values; the archive opens and shows the conversations (conversations are exported only in the encrypted archive, not in the JSON) | On `2c6f173`, 2026-12-28T16:25:32Z to 16:25:42Z. `account-data-2026-12-28.json` downloaded with no raw API key values; `multillm-history-2026-12-28.encrypted` decrypted via "Open archive as JSON" to `multillm-history.json` containing both conversations including `cmy7hkz1s000507l2ytk63k64`. | PASS |
@@ -208,9 +212,10 @@ therefore end the text on the page while the vendor call runs to its end, is
 billed in full to the key owner, and is saved as a complete reply. This is
 inferred from the docs and configuration. Step 4.5 on `2c6f173` 2026-12-28
 observed the vendor-half FAIL. The later retest on `2556dac` 2026-12-29
-PASSed: Stop left a partial reply marked Stopped after reload. The local
-rehearsal does cancel the vendor call, so local and CI results do not
-answer this.
+PASSed: Stop left a partial reply marked Stopped after reload. The
+2026-12-30 partial-text join retest on `5591ad2` re-confirmed that PASS.
+The local rehearsal does cancel the vendor call, so local and CI results
+do not answer this.
 
 ### Gated features, signed-out check (2026-12-23T22:53Z, production `871fa5e`)
 
@@ -364,8 +369,8 @@ because no Google AI key was available.
 | --- | --- | --- |
 | Google sign-up | 4.1, 4.2 | OPEN: 4.2 sign-in PASS 2026-12-28 on `2c6f173`; 4.1 on `2c6f173` used an account that already existed (billing started at 3/50), so a new sign-up is still unproven |
 | Own keys saved in Settings | 4.3 | OPENAI+CLAUDE PASS on `2c6f173`; GOOGLE AI DEFERRED by owner 2026-12-29 (no Google AI key) |
-| Streaming and Stop | 4.4, 4.5 | PASS: 4.4 PASS on `2c6f173`; 4.5 FAIL on `2c6f173`, PASS on `2556dac` 2026-12-29 |
-| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN / partial: 2-provider comparison saved on `2c6f173`; Gemini DEFERRED; join PASS on `5591ad2` for empty-stopped-turn only; partial-text stopped-turn join not re-verified |
+| Streaming and Stop | 4.4, 4.5 | PASS: 4.4 PASS on `2c6f173`; 4.5 FAIL on `2c6f173`, PASS on `2556dac` 2026-12-29, re-confirmed PASS on `5591ad2` 2026-12-30 |
+| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN / partial: 2-provider comparison saved on `2c6f173`; Gemini not PASS; provider-join PASS on `5591ad2` for both empty and partial-text stopped-turn cases |
 | Survives reload | 4.6 | PASS for the 2-provider answers saved on `2c6f173` 2026-12-28; Gemini third provider DEFERRED |
 | Second account cannot see first account data | 4.7, 4.8 | OPEN: 4.7 PASS on `2c6f173`; 4.8 waiting on account B |
 | Export | 4.9 | PASS 2026-12-28 on `2c6f173` |
@@ -373,7 +378,7 @@ because no Google AI key was available.
 | Paid signup closed | section 5, 4.11, 4.12 | PASS: 4.11 and 4.12 PASS on `2c6f173` 2026-12-28; `/pricing` HTTP 200 on `5591ad2` 2026-12-30 |
 | Gated features unavailable | section 4 signed-out check, 4.13 | PASS 2026-12-28 on `2c6f173`: signed-in 4.13 returned 404 `FEATURE_UNAVAILABLE` on all 7 routes |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
-| Budget ledger closed | section 3 | OPEN pending final sign-off: 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28; later retests recorded; Analytics 30D 2026-12-30 about 00:05Z total $0.02 |
+| Budget ledger closed | section 3 | OPEN pending final sign-off: 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28; later retests recorded; Analytics 30D 2026-12-30 about 00:25Z total $0.02 over 19 generations |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-30T00:09Z: `dpl_7K8QvsubirmCDwcsE45oo2mh1pNg` / `2556dac` is a rollback candidate and its `/terms` names the operator. Rollback not executed. Repeat after the final merge |
 | Production healthy | section 1, section 2 | PASS 2026-12-30T00:03:09Z on `5591ad2`, confirmed 2026-12-30T00:06:08Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
@@ -410,14 +415,15 @@ New production defects observed on the 2026-12-28 signed-in run on `2c6f173`:
 - 4.5 Stop did not cancel the backend/vendor stream or persist a partial
   Stopped state on `2c6f173`. **RESOLVED by PR #259 (`2556dac`)**: retest
   2026-12-29 Stop at 22:30:40Z left a partial reply marked Stopped after
-  reload 22:31:17Z.
+  reload 22:31:17Z. Re-confirmed PASS on `5591ad2` 2026-12-30 during the
+  partial-text join retest.
 - 4.6 adding a provider mid-conversation caused it to re-answer prior user
   turns. FAIL on `2c6f173` 2026-12-28 and still FAIL on `2556dac`
   2026-12-29T22:30:51Z: Claude joining on turn 3 re-answered the stopped
-  turn 2 with a full lighthouse story. Fixed in PR #260 (`5591ad2`). Retest
-  on `5591ad2` 2026-12-30 PASS for the empty-stopped-turn case. The
-  partial-text stopped-turn case is NOT yet re-verified on production:
-  OPEN / partial.
+  turn 2 with a full lighthouse story. **RESOLVED by PR #259 + PR #260**:
+  empty-stopped-turn retest on `5591ad2` 2026-12-30 00:04Z PASS, and
+  partial-text stopped-turn retest on `5591ad2` 2026-12-30 about 00:24Z
+  PASS. Claude answered only the solar/wind prompt.
 - `/comparison` Model Metrics `est. cost per 1K tokens` displayed inflated
   values (`$0.0334` for `gpt-4o-mini`, `$0.0222` for
   `claude-haiku-4-5-20251001`) versus actual recorded spend.
