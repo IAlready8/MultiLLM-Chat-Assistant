@@ -14,12 +14,14 @@ app's own Settings page by the key owner.
 | --- | --- | --- |
 | Production commit | `6cca87049114a61826d3b7dd9eda8974defdc741` (`6cca870`, PR #240) | `/api/health` at 2026-12-14T12:15:26Z: `status=healthy`, DB connected, schema current, rate limit distributed |
 | Production deployment | `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (READY, target production) | Vercel deployments list, 2026-12-14 |
-| **Current candidate: production after #257** | `2c6f173f852dc0ca3902e058225e3b76ad9b10a0` (`2c6f173`, PR #257 merged 2026-12-27T13:15:37Z: analytics figures and V1 persona copy). | Deployment `dpl_2VVTyTxcdsKrUn3adNzS7uC42NAS`, created 2026-12-27T13:15:40Z, READY 2026-12-27T13:18:26Z. Canonical domain serving `2c6f173` at 2026-12-27T13:22:59Z. CI #790 and CodeQL #101 passed on `2c6f173`. Confirmed again 2026-12-28T16:29:24Z: `/api/health` HTTP 200, commit `2c6f173`, `status=healthy`. |
-| Previous candidate: production after #210 | `871fa5edfaff95ce6dda1d5c09627032a901cf7f` (`871fa5e`, docs and PR template only, app code identical to `2245951`). Merged 2026-12-23T22:44:28Z on head `b1b22b9` with every check green. | Deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, success 22:52:33Z. `/api/health` on the canonical domain at 22:53:24Z: `healthy`, commit `871fa5e`, DB connected, schema current, rate limit distributed, `alertLevel=none`. All main CI jobs green. Now the active rollback target; see section 2. |
+| **Current candidate: production after #260** | `5591ad2d2459862c71e468365649447bf34268a3` (`5591ad2`, PR #260 merged 2026-12-29T23:56:16Z: pair or drop unpaired prior turns for joining providers). | Production serving `5591ad2` from 2026-12-30T00:03:05Z. Health at 2026-12-30T00:03:09Z: HTTP 200, `status=healthy`, `coreAvailability=available`, `degradedChecks=[]`, `alertLevel=none`, `shouldPage=false`, DB connected / schema current, rate limit postgres distributed, providers openai/anthropic/googleai. Public pages `/`, `/pricing`, `/terms`, `/privacy`, `/support`, `/.well-known/security.txt` all HTTP 200. Confirmed again 2026-12-30T00:06:08Z: `/api/health` HTTP 200, commit `5591ad2`, `status=healthy`. Deployment `dpl_EE1ofsAtvNLJ1wdvJ8CK9i3BUF88`, created 2026-12-29T23:56:19Z, READY 2026-12-29T23:58:37Z. |
+| Previous candidate: production after #259 | `2556dacb3f52d8b79ea0d2631ec3e92fd1eb918c` (`2556dac`, PR #259 merged 2026-12-29T02:34:38Z: stream cancellation, joining-provider history, comparison costs). | Signed-in retest on `2556dac` 2026-12-29 22:30-22:31Z. See section 4. |
+| Previous candidate: production after #257 | `2c6f173f852dc0ca3902e058225e3b76ad9b10a0` (`2c6f173`, PR #257 merged 2026-12-27T13:15:37Z: analytics figures and V1 persona copy). | Deployment `dpl_2VVTyTxcdsKrUn3adNzS7uC42NAS`, created 2026-12-27T13:15:40Z, READY 2026-12-27T13:18:26Z. Canonical domain serving `2c6f173` at 2026-12-27T13:22:59Z. CI #790 and CodeQL #101 passed on `2c6f173`. Confirmed again 2026-12-28T16:29:24Z: `/api/health` HTTP 200, commit `2c6f173`, `status=healthy`. The 2026-12-28 signed-in rows 4.1-4.13 ran on `2c6f173`, not on `871fa5e`. |
+| Previous candidate: production after #210 | `871fa5edfaff95ce6dda1d5c09627032a901cf7f` (`871fa5e`, docs and PR template only, app code identical to `2245951`). Merged 2026-12-23T22:44:28Z on head `b1b22b9` with every check green. | Deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, success 22:52:33Z. `/api/health` on the canonical domain at 22:53:24Z: `healthy`, commit `871fa5e`, DB connected, schema current, rate limit distributed, `alertLevel=none`. All main CI jobs green. Last verified rollback candidate before the #259/#260 merges; see section 2. The signed-in run did not execute on `871fa5e`. |
 | Dec 26 2026 live re-check of the then-current candidate | Same commit `871fa5edfaff95ce6dda1d5c09627032a901cf7f`. Deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, READY, attached to `multi-llm-chat-assistant.vercel.app`. | Read-only production fetch about 2026-12-26 17:59 America/Toronto (22:59Z): `/api/health` HTTP 200, `status=healthy`, DB connected, schema current, PostgreSQL distributed rate limiting, `alertLevel=none`, `shouldPage=false`, providers OpenAI, Claude (Anthropic) and Google AI only. Confirmed again 2026-12-27T12:49:48Z on the canonical domain with the same health fields. Vercel `get_deployment` 2026-12-27: READY, target production, aliases include `multi-llm-chat-assistant.vercel.app`. |
 | CI, CodeQL and scheduled health on `871fa5e` | CI #773 passed Quality Checks, Coverage, Security Audit, and Smoke Tests on Redis and PostgreSQL. CodeQL #84 passed javascript-typescript and python. Scheduled health alerts #39-#51 all passed; latest at that re-check was #51 at 2026-12-26 17:57 America/Toronto (22:57:24Z). | GitHub Actions, recorded 2026-12-26 and confirmed 2026-12-27. Later scheduled runs #52 (2026-12-27T02:25:19Z) and #53 (2026-12-27T09:16:33Z) also succeeded on `871fa5e`. |
 | CI and CodeQL on `2c6f173` | CI #790 passed on `2c6f173`. CodeQL #101 passed on `2c6f173`. | GitHub Actions, confirmed 2026-12-28. CI run https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/52114114592 started 2026-12-27T13:15:40Z and finished success 13:22:53Z. CodeQL run https://github.com/IAlready8/MultiLLM-Chat-Assistant/actions/runs/52114114642 finished success 13:17:11Z. |
-| Production after #252 and #256 | `2245951` (dependency security patches: vite 7.3.8, ws 8.23.3, mysql2, semver). Section 4 later ran on `2c6f173`. Rollback target: see section 2. | Deployment `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`; canonical domain switched 2026-12-23T18:45:18Z; `/api/health` at 18:46:18Z: `healthy`, commit `2245951`, DB connected, schema current, `alertLevel=none` |
+| Production after #252 and #256 | `2245951` (dependency security patches: vite 7.3.8, ws 8.23.3, mysql2, semver). Section 4 signed-in rows later ran on `2c6f173`, then retests on `2556dac` and `5591ad2`. Rollback target: see section 2. | Deployment `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ`; canonical domain switched 2026-12-23T18:45:18Z; `/api/health` at 18:46:18Z: `healthy`, commit `2245951`, DB connected, schema current, `alertLevel=none` |
 | Production after #251 | `4b49bee` (PR #251, workspace dashboard home: `app/workspace/page.tsx` plus a test). This is new app code, so section 4 must run on `4b49bee` or later. | `/api/health` on the canonical domain at 2026-12-16T19:39:16Z: `healthy`, commit `4b49bee`, DB connected, schema current, `alertLevel=none` |
 | Production after #246 | `4e6da7d`, deployment `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS`, Ready 2026-12-14T13:09:25Z | Canonical domain moved to it at 13:14:21Z (about 5 minutes after Ready; the domain lags new deployments). `/api/health` on the canonical domain at 13:16:10Z: `healthy`, commit `4e6da7d`, DB connected, schema current, `alertLevel=none` |
 | Exposed providers | OpenAI, Claude (Anthropic), Google AI | `/api/health` `checks.providers`, 2026-12-14T12:15:26Z |
@@ -30,9 +32,9 @@ app's own Settings page by the key owner.
 
 | Field | Value |
 | --- | --- |
-| Production healthy (current) | **PASS 2026-12-27T13:23Z on `2c6f173`.** `/api/health` HTTP 200, `status=healthy`, `coreAvailability=available`, `degradedChecks=[]`, providers OpenAI, Claude and Google AI only, Postgres connected and schema current, distributed rate limiting, `alertLevel=none`, `shouldPage=false`. Public pages `/`, `/pricing`, `/terms`, `/privacy`, `/support` and `/.well-known/security.txt` all HTTP 200 with Dec 27, 2026 copy. Signed-out gated pages 307 and gated APIs 401. Confirmed again 2026-12-28T16:29:24Z on the canonical domain. |
-| Rollback target (current) | **Active rollback target 2026-12-27T13:23Z:** previous production deployment `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`, commit `871fa5e`. Vercel reports `isRollbackCandidate=true`. Its `/terms` returned 200 and named Daniel Frydenberg when fetched 2026-12-28. Rolling back to `871fa5e` reverts the PR #257 copy and analytics fixes. Rollback was not executed. Re-check this row after every later merge: Vercel only offers recent production builds. |
-| No longer rollback candidates | `dpl_2QfoiuE1HKvpBSccReHY5jUXn6vJ` (`2245951`): Vercel reports `isRollbackCandidate=false` as of 2026-12-27T13:23Z. Earlier 2026-12-27T12:55Z this pack named `2245951` as the target. Also `dpl_ADw9gC78PBzRm3aUP9uYrqHG3Khd` (`4b49bee`), `dpl_8Y29H9FHHaVvJLJUntJwqyhGD9KS` (`4e6da7d`) and `dpl_LmtwQqUvUddkd8y7bgrMLGt7SVk6` (`6cca870`): `isRollbackCandidate=false`. Earlier versions of this pack named them as targets. |
+| Production healthy (current) | **PASS 2026-12-30T00:03:09Z on `5591ad2`.** `/api/health` HTTP 200, `status=healthy`, `coreAvailability=available`, `degradedChecks=[]`, `alertLevel=none`, `shouldPage=false`, DB connected / schema current, rate limit postgres distributed, providers openai/anthropic/googleai. Public pages `/`, `/pricing`, `/terms`, `/privacy`, `/support` and `/.well-known/security.txt` all HTTP 200. Confirmed again 2026-12-30T00:06:08Z on the canonical domain, commit `5591ad2`. Earlier PASS readings on `2c6f173` remain historical. |
+| Rollback target (current) | **RECHECK NEEDED.** Last verified candidate was `871fa5e` / `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb` on 2026-12-27T13:23Z, before the #259 and #260 merges. Newer production deployments now exist for `2c6f173` and `2556dac`. Do not treat any rollback target as verified until it is re-checked after those merges. Rollback was not executed. |
+| No longer rollback candidates | Historical only: `2245951`, `4b49bee`, `4e6da7d` and `6cca870` were previously reported `isRollbackCandidate=false`. That list is stale after #259/#260 and is not a current verified rollback set. |
 | Do not use | `dpl_H43CaSaDUncWRauzPa4UnLDGVpSu` (same commit `7d8aa12`, built 2026-12-12T18:31:45Z, before `LEGAL_ENTITY_NAME` existed). |
 | Caveat | Vercel instant rollback reuses the old build. Server-rendered pages read environment variables at request time, so the legal name should render after rollback, but this has not been executed. After any rollback, check `/terms` and `/privacy` name the operator before treating it as complete. Rollback also returns Claude/Gemini to the pre-#240 model defaults. |
 
@@ -69,8 +71,10 @@ break a cap.
 
 | Date (UTC) | Test | Provider / model | Calls | Actual cost (provider billing page) | Running total | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | UNKNOWN (owner does not remember) | consoles show 0, NOT RECONCILED, see below | not established | not established. OPEN for owner acceptance at final gate review |
-| 2026-12-28 | Signed-in run on `2c6f173` (section 4) | openai `gpt-4o-mini` x3 (1,657 input / 1,682 output tokens); anthropic `claude-haiku-4-5-20251001` x1 (48 input / 1,431 output tokens); googleai `gemini-3.5-flash-lite` x0 (key not yet configured) | 4 | App Analytics recorded OpenAI USD 0.00 and Anthropic USD 0.01. Provider billing pages were not used for this row. | USD 0.01 recorded for this run | within USD 0.05 OpenAI/run caps and CAD 2.00 total, excluding the still-OPEN 2026-12-14 smoke |
+| 2026-12-14 | Claude + Gemini in-app smoke (owner) | anthropic, googleai | UNKNOWN (owner does not remember) | consoles show 0, NOT RECONCILED, see below | not established | ACCEPTED BY OWNER 2026-12-28, pending final sign-off |
+| 2026-12-28 | Signed-in run on `2c6f173` (section 4) | openai `gpt-4o-mini` x3 (1,657 input / 1,682 output tokens); anthropic `claude-haiku-4-5-20251001` x1 (48 input / 1,431 output tokens); googleai `gemini-3.5-flash-lite` x0 (key not configured; later DEFERRED by owner 2026-12-29) | 4 | App Analytics recorded OpenAI USD 0.00 and Anthropic USD 0.01. Provider billing pages were not used for this row. | USD 0.01 recorded for this run | within USD 0.05 OpenAI/run caps and CAD 2.00 total |
+| 2026-12-29 | Retest on `2556dac` | 3 sends = gpt-4o-mini x3 runs + claude-haiku-4-5 x1 run (4 generations; billing 7/50 to 11/50) | 4 generations | App-recorded USD; UI rounds to cents | included in 2026-12-30 running total | within caps |
+| 2026-12-30 | Join retest on `5591ad2` | 3 sends = gpt-4o-mini x3 runs (+76 in / +101 out tokens) + claude-haiku-4-5 x1 run (+35 in / +65 out) (4 generations; billing 11/50 to 15/50). Estimated cost of this retest about USD 0.0004 | 4 generations | App-recorded USD; UI rounds to cents | included in 2026-12-30 running total | within caps |
 
 Console reading, owner-reported 2026-12-24 00:14 to 00:17 EST (no screenshots
 received): Anthropic Console, last 30 days: USD 0.00, 0 tokens in, 0 out.
@@ -98,7 +102,8 @@ plausible but unconfirmed: the smoke came before PR #240 merged, and that
 branch had its own database, `preview/fix/gemini-multipart-replies`, deleted
 2026-12-16 (section 7). The
 2026-12-14 smoke therefore has no supporting record and is not used as
-evidence for any V1 claim; step 4.6 is the proof for Claude and Gemini. Its calls are
+evidence for any V1 claim. Step 4.6 on `2c6f173` is the signed-in proof for
+Claude. Gemini / Google AI was later DEFERRED by the owner 2026-12-29. Its calls are
 UNKNOWN. Worst-case bound if it was one Claude Haiku call and one Gemini
 Flash-Lite call at the 4096-token output cap: under USD 0.032. Section 4
 ledger rows must come from fresh Analytics readings taken right after the run.
@@ -111,6 +116,15 @@ cost about USD 0.041 per call at the 4,096-token cap, so two such calls could
 break the USD 0.05 OpenAI run cap. The Settings key test only lists models
 (`lib/provider-key-test.ts`, `GET /v1/models`), so it is not a generation.
 
+Running totals, Analytics 30D, 2026-12-30 about 00:05Z, on `5591ad2`:
+Recorded Spend total $0.02 (output $0.02). `claude-haiku-4-5-20251001` 3 runs,
+138/2,871 tokens, $0.01. `gpt-4o-mini` 9 runs, 1,831/1,956 tokens, $0.00
+recorded (est about USD 0.0015). Pre-existing `claude-3-sonnet` 2 runs $0.00
+and `gpt-5.6-sol` 1 run $0.00. 15 generations. No single call exceeded USD
+0.05; OpenAI total well under USD 0.05. Analytics 30D top cards: Total
+Requests 10, Tokens 6,687, Est. Cost $0.02, Success 70.0% (3 errors), Avg
+8264ms. UI rounds to cents.
+
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
 
 Registration scope claimed by V1: **Google sign-in only.** Code-verified
@@ -121,28 +135,36 @@ Live `/api/auth/providers` (2026-12-14T13:06:55Z) lists `google` and
 accounts only (`lib/credentials-auth.ts` never creates users). Password sign-in
 for those legacy accounts is **not claimed by V1 and not tested here: DEFERRED, section 8 item 1**.
 
-Signed-in production run on `2c6f173`, 2026-12-28 UTC.
+Signed-in production run history. None of these signed-in rows ran on
+`871fa5e`. Each row names the production commit it ran on.
+
+- 2026-12-28 rows 4.1-4.13 ran on `2c6f173` (PR #257).
+- PR #259 merged as `2556dac` (2026-12-29). Retest on `2556dac`
+  2026-12-29 22:30-22:31Z.
+- PR #260 merged as `5591ad2` (2026-12-29T23:56:16Z). Join retest on
+  `5591ad2` 2026-12-30 00:04Z.
 
 | # | Step | Pass condition | Evidence (time UTC, screenshot file or note) | Result |
 | --- | --- | --- | --- | --- |
-| 4.1 | A: Create account via `/auth/register` with Google | lands signed in, new workspace | 2026-12-28 about 16:21Z. Account A signed in via Google on production. Note: the account had 3 pre-existing failed calls in 30D history; `/billing` started at 3/50, so this was a sign-in to an existing account, not a new sign-up. Creating account B (4.8) can prove sign-up. | OPEN (sign-up not shown) |
-| 4.2 | A: sign out, sign in again | same workspace returns | 2026-12-28T16:26:56Z to 16:27:10Z. Signed out to `/auth/signin`, signed back in via Google account A. Same workspace/conversations (`cmy7hkz1s000507l2ytk63k64`) and billing count (`7/50`) returned. | PASS |
-| 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, saving tests each key by itself (use Test or the re-check icon to repeat) | each key shows "Connected"; saved keys are not shown back | 2026-12-28T16:21Z. OpenAI (`Connected 673ms`) and Claude (`Connected 176ms`) saved and masked (`Configured. Enter a new key to replace.`). Google AI key not entered yet. | OPEN (partial) |
-| 4.4 | A: `/multi-chat`, only OpenAI active, in "Active Models" remove Claude and Gemini and switch OpenAI from GPT-4o to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` (second tab) rises by 1 | 2026-12-28T16:23:23Z to 16:23:28Z. OpenAI `gpt-4o-mini` only, streamed reply completed, `/billing` rose 3/50 to 4/50. | PASS |
-| 4.5 | A: same tab, ask for a long answer (for example a 1,000-word story), press Stop while text is still arriving. After the 4.6 reload, look at this reply again | text stops and the reply says "Stopped"; attempt still counted; after the reload it is still partial and marked "Stopped". A full answer there means Stop did not reach the vendor: record it as a FAIL of the vendor half | 2026-12-28T16:23:46Z; reload check 16:24:25Z. Clicked "Stop generation" mid-stream on a 1,000-word story. UI froze mid-sentence ("Stopped. Reload to check saved progress.") and `/billing` rose 4/50 to 5/50, but after reload the full about 1,250-word story was saved with no "Stopped" marker. Confirms the known backend cancellation defect. | FAIL (vendor half) |
-| 4.6 | A: same tab, add Claude and Gemini back, confirm GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, send one brief. Reload, reopen the conversation, then open it in `/comparison` | three answers saved and still shown after reload and side by side in `/comparison`; count rises by 3 | 2026-12-28T16:23:58Z to 16:24:18Z. 2-provider comparison (`gpt-4o-mini` + `claude-haiku-4-5-20251001`; Google AI not configured). Both answers saved and shown after reload and side by side in `/comparison`; `/billing` rose 5/50 to 7/50. Defect: adding Claude on turn 3 caused Claude to answer earlier turns 1 and 2 as well as turn 3. Analytics 30D after 4.6: Total Requests 4, Tokens Generated 4,818, Est. Cost $0.01, Success Rate 25.0% (3 errors), Avg. Response Time 12738ms; Recorded Spend by Model Total $0.01, Generations 7 (4 new + 3 pre-existing error runs). No +12%/+8% deltas and no invented accuracy scores in `/comparison`. | OPEN (partial/defect) |
-| 4.7 | A: open `/api/conversations`, note one conversation `id` | JSON list shown | 2026-12-28T16:25:27Z. `/api/conversations` returned HTTP 200 JSON list; recorded id `cmy7hkz1s000507l2ytk63k64`. | PASS |
-| 4.8 | B: create account, open `/api/conversations/<A id>` | HTTP 404 "Conversation not found"; B's list is empty | Waiting on throwaway Google account B for cross-account 404 check on `/api/conversations/cmy7hkz1s000507l2ytk63k64`. | OPEN |
-| 4.9 | A: Settings, Advanced: "Download account data", then "Download conversation archive" with a throwaway password of at least 12 characters, then choose the file, type the password again and press "Open archive as JSON" | JSON downloads and contains no key values; the archive opens and shows the conversations (conversations are exported only in the encrypted archive, not in the JSON) | 2026-12-28T16:25:32Z to 16:25:42Z. `account-data-2026-12-28.json` downloaded with no raw API key values; `multillm-history-2026-12-28.encrypted` decrypted via "Open archive as JSON" to `multillm-history.json` containing both conversations including `cmy7hkz1s000507l2ytk63k64`. | PASS |
-| 4.10 | A and B: `/account/deletion`, press "Verify again with Google" (hidden if the last sign-in was under 5 minutes ago), type DELETE MY ACCOUNT, confirm. Then A signs in once more and deletes that new account too | signed out after deletion; signing in again gives an empty new account; no throwaway account is left at the end | Held until after owner reviews screenshots and 4.8 completes. | OPEN |
-| 4.11 | A (before delete): `/billing` | "Upgrade to Pro" is greyed out and cannot be pressed; the page says checkout is unavailable | 2026-12-28T16:25:44Z. `/billing` "Upgrade to Pro" greyed out/disabled ("Checkout is currently unavailable because Stripe checkout is not configured."). | PASS |
-| 4.12 | A (before delete): browser console `fetch('/api/subscriptions',{method:'POST'}).then(r=>r.json()).then(console.log)` | HTTP 503, `code: PAID_SIGNUP_CLOSED` | 2026-12-28T16:26:28Z. `POST /api/subscriptions` returned HTTP 503 with `code: "PAID_SIGNUP_CLOSED"`. | PASS |
-| 4.13 | A (before delete): open `/ai-roundtable`, `/pipeline`, `/goal-hub`, `/api/goals`, `/api/teams`, `/api/jev/config`, `/api/llm/decisions/control` | each shows `FEATURE_UNAVAILABLE` (HTTP 404) | 2026-12-28T16:26:45Z. All 7 signed-in gated routes (`/ai-roundtable`, `/pipeline`, `/goal-hub`, `/api/goals`, `/api/teams`, `/api/jev/config`, `/api/llm/decisions/control`) returned HTTP 404 with `code: "FEATURE_UNAVAILABLE"`. | PASS |
+| 4.1 | A: Create account via `/auth/register` with Google | lands signed in, new workspace | On `2c6f173`, 2026-12-28 about 16:21Z. Account A signed in via Google on production. Note: the account had 3 pre-existing failed calls in 30D history; `/billing` started at 3/50, so this was a sign-in to an existing account, not a new sign-up. Creating account B (4.8) can prove sign-up. | OPEN (sign-up not shown) |
+| 4.2 | A: sign out, sign in again | same workspace returns | On `2c6f173`, 2026-12-28T16:26:56Z to 16:27:10Z. Signed out to `/auth/signin`, signed back in via Google account A. Same workspace/conversations (`cmy7hkz1s000507l2ytk63k64`) and billing count (`7/50`) returned. | PASS |
+| 4.3 | A: Settings, API Providers: save an OpenAI, an Anthropic and a Google AI key, saving tests each key by itself (use Test or the re-check icon to repeat) | each key shows "Connected"; saved keys are not shown back | On `2c6f173`, 2026-12-28T16:21Z. OpenAI (`Connected 673ms`) and Claude (`Connected 176ms`) saved and masked (`Configured. Enter a new key to replace.`). Google AI key not entered. Owner deferred Gemini / Google AI on 2026-12-29 because no Google AI key. | OPENAI+CLAUDE PASS; GOOGLE AI DEFERRED |
+| 4.4 | A: `/multi-chat`, only OpenAI active, in "Active Models" remove Claude and Gemini and switch OpenAI from GPT-4o to "GPT-4o Mini" before sending; one streamed reply | text streams in; count on `/billing` (second tab) rises by 1 | On `2c6f173`, 2026-12-28T16:23:23Z to 16:23:28Z. OpenAI `gpt-4o-mini` only, streamed reply completed, `/billing` rose 3/50 to 4/50. | PASS |
+| 4.5 | A: same tab, ask for a long answer (for example a 1,000-word story), press Stop while text is still arriving. After the 4.6 reload, look at this reply again | text stops and the reply says "Stopped"; attempt still counted; after the reload it is still partial and marked "Stopped". A full answer there means Stop did not reach the vendor: record it as a FAIL of the vendor half | FAIL on `2c6f173`, 2026-12-28T16:23:46Z; reload check 16:24:25Z. Clicked "Stop generation" mid-stream on a 1,000-word story. UI froze mid-sentence and `/billing` rose 4/50 to 5/50, but after reload the full about 1,250-word story was saved with no "Stopped" marker. PASS on `2556dac`, 2026-12-29: Stop at 22:30:40Z, UI stopped mid-sentence with "Stopped"; after reload 22:31:17Z still partial and marked Stopped. | PASS on `2556dac` (was FAIL on `2c6f173`) |
+| 4.6 | A: same tab, add Claude and Gemini back, confirm GPT-4o Mini + Claude Haiku 4.5 + Gemini 3.5 Flash-Lite, send one brief. Reload, reopen the conversation, then open it in `/comparison` | three answers saved and still shown after reload and side by side in `/comparison`; count rises by 3 | On `2c6f173`, 2026-12-28T16:23:58Z to 16:24:18Z. 2-provider comparison (`gpt-4o-mini` + `claude-haiku-4-5-20251001`). Both answers saved and shown after reload and side by side in `/comparison`; `/billing` rose 5/50 to 7/50. Google AI / Gemini third provider DEFERRED by owner 2026-12-29 (no Google AI key), not PASS. Provider-join defect FAIL on `2c6f173` 2026-12-28 and still FAIL on `2556dac` 2026-12-29T22:30:51Z: Claude joining on turn 3 re-answered the stopped turn 2 with a full lighthouse story. Join retest on `5591ad2` 2026-12-30: turn 1 00:04:02Z "Mars."; turn 2 sent 00:04:28Z, Stop at 00:04:30Z BEFORE any text arrived (0 output tokens); turn 3 00:04:43Z with gpt-4o-mini + claude-haiku-4-5, done 00:04:49Z; Claude answered ONLY the solar/wind prompt (first line: "Solar converts sunlight directly into electricity; wind converts air movement into electricity"). Screenshots: `join-retest-5591ad2-chat.webp`, `join-retest-5591ad2-analytics-30d.webp`. | OPEN / partial: 2-provider comparison saved; Gemini DEFERRED; join PASS for empty-stopped-turn on `5591ad2`; partial-text stopped-turn join NOT yet re-verified |
+| 4.7 | A: open `/api/conversations`, note one conversation `id` | JSON list shown | On `2c6f173`, 2026-12-28T16:25:27Z. `/api/conversations` returned HTTP 200 JSON list; recorded id `cmy7hkz1s000507l2ytk63k64`. | PASS |
+| 4.8 | B: create account, open `/api/conversations/<A id>` | HTTP 404 "Conversation not found"; B's list is empty | Not run. Waiting on throwaway Google account B for cross-account 404 check on `/api/conversations/cmy7hkz1s000507l2ytk63k64`. No signed-in commit applies until this runs. | OPEN |
+| 4.9 | A: Settings, Advanced: "Download account data", then "Download conversation archive" with a throwaway password of at least 12 characters, then choose the file, type the password again and press "Open archive as JSON" | JSON downloads and contains no key values; the archive opens and shows the conversations (conversations are exported only in the encrypted archive, not in the JSON) | On `2c6f173`, 2026-12-28T16:25:32Z to 16:25:42Z. `account-data-2026-12-28.json` downloaded with no raw API key values; `multillm-history-2026-12-28.encrypted` decrypted via "Open archive as JSON" to `multillm-history.json` containing both conversations including `cmy7hkz1s000507l2ytk63k64`. | PASS |
+| 4.10 | A and B: `/account/deletion`, press "Verify again with Google" (hidden if the last sign-in was under 5 minutes ago), type DELETE MY ACCOUNT, confirm. Then A signs in once more and deletes that new account too | signed out after deletion; signing in again gives an empty new account; no throwaway account is left at the end | Not run. Held by owner until screenshots are reviewed and 4.8 completes. No production commit applies until this runs. | OPEN |
+| 4.11 | A (before delete): `/billing` | "Upgrade to Pro" is greyed out and cannot be pressed; the page says checkout is unavailable | On `2c6f173`, 2026-12-28T16:25:44Z. `/billing` "Upgrade to Pro" greyed out/disabled ("Checkout is currently unavailable because Stripe checkout is not configured."). | PASS |
+| 4.12 | A (before delete): browser console `fetch('/api/subscriptions',{method:'POST'}).then(r=>r.json()).then(console.log)` | HTTP 503, `code: PAID_SIGNUP_CLOSED` | On `2c6f173`, 2026-12-28T16:26:28Z. `POST /api/subscriptions` returned HTTP 503 with `code: "PAID_SIGNUP_CLOSED"`. | PASS |
+| 4.13 | A (before delete): open `/ai-roundtable`, `/pipeline`, `/goal-hub`, `/api/goals`, `/api/teams`, `/api/jev/config`, `/api/llm/decisions/control` | each shows `FEATURE_UNAVAILABLE` (HTTP 404) | On `2c6f173`, 2026-12-28T16:26:45Z. All 7 signed-in gated routes (`/ai-roundtable`, `/pipeline`, `/goal-hub`, `/api/goals`, `/api/teams`, `/api/jev/config`, `/api/llm/decisions/control`) returned HTTP 404 with `code: "FEATURE_UNAVAILABLE"`. | PASS |
 
 Run order: 4.1 to 4.9, then 4.11 to 4.13, then 4.10 last.
 
-Rules for the run (checked against the code of `871fa5e` and rehearsed locally,
-2026-12-24):
+Rules for the run (checked against the code of `871fa5e` during the
+2026-12-24 local rehearsal; the later signed-in production rows name
+`2c6f173`, `2556dac`, or `5591ad2`):
 1. Keep the chat tab open from 4.4 to the end of 4.6 and read `/billing` in a
    second tab. Loading or reloading `/multi-chat` activates every provider with
    a saved key and resets OpenAI to GPT-4o.
@@ -184,10 +206,11 @@ Vercel passes a client disconnect to a function only when
 "Cancel requests"). This repository does not set it. On production, Stop may
 therefore end the text on the page while the vendor call runs to its end, is
 billed in full to the key owner, and is saved as a complete reply. This is
-inferred from the docs and configuration. Step 4.5 on 2026-12-28 observed the
-vendor-half FAIL: Stop froze the page, but after reload the full story was
-saved with no "Stopped" marker. The local rehearsal does cancel the vendor
-call, so local and CI results do not answer this.
+inferred from the docs and configuration. Step 4.5 on `2c6f173` 2026-12-28
+observed the vendor-half FAIL. The later retest on `2556dac` 2026-12-29
+PASSed: Stop left a partial reply marked Stopped after reload. The local
+rehearsal does cancel the vendor call, so local and CI results do not
+answer this.
 
 ### Gated features, signed-out check (2026-12-23T22:53Z, production `871fa5e`)
 
@@ -214,8 +237,20 @@ Signed-out gated routes: `/ai-roundtable`, `/pipeline`, `/goal-hub` and
 `/api/jev/config` and `/api/llm/decisions/control` returned HTTP 401.
 `/api/auth/providers` listed `google` and `credentials`.
 
-This is signed-out evidence only. The 2026-12-28 signed-in run is recorded in
-the table above.
+This is signed-out evidence only. The signed-in rows above name `2c6f173`,
+`2556dac`, or `5591ad2`. They did not run on `871fa5e`.
+
+### Production healthy re-check (2026-12-30T00:03:09Z, production `5591ad2`)
+
+Read-only production fetch on `5591ad2`. Confirmed again 2026-12-30T00:06:08Z.
+
+`/api/health` HTTP 200: `status=healthy`, `coreAvailability=available`,
+`degradedChecks=[]`, `alertLevel=none`, `shouldPage=false`, DB connected /
+schema current, rate limit postgres distributed, providers openai, anthropic,
+googleai.
+
+Public pages `/`, `/pricing`, `/terms`, `/privacy`, `/support` and
+`/.well-known/security.txt` all returned HTTP 200.
 
 ### Production healthy and signed-out re-check (2026-12-27T13:23Z, production `2c6f173`)
 
@@ -241,8 +276,8 @@ Signed-out gated pages `/ai-roundtable`, `/pipeline`, `/goal-hub` and
 
 | Check | Result | Observed |
 | --- | --- | --- |
-| `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z and again 2026-12-23T22:54:46Z on `871fa5e`, Vercel fetch of production. Re-checked 2026-12-26 about 17:59 America/Toronto and 2026-12-27T12:49Z: still "Not open yet", Free 50/mo, Pro 2,000/mo. Re-checked 2026-12-27T13:23Z and 2026-12-28T16:29Z on `2c6f173`: still "Not open yet". |
-| Checkout API | see 4.12 | 4.12 PASS 2026-12-28T16:26:28Z: HTTP 503 `PAID_SIGNUP_CLOSED` |
+| `/pricing` Pro card | "Not open yet", no price, no checkout link | 2026-12-14T12:16:27Z and again 2026-12-23T22:54:46Z on `871fa5e`, Vercel fetch of production. Re-checked 2026-12-26 about 17:59 America/Toronto and 2026-12-27T12:49Z: still "Not open yet", Free 50/mo, Pro 2,000/mo. Re-checked 2026-12-27T13:23Z and 2026-12-28T16:29Z on `2c6f173`: still "Not open yet". Re-checked 2026-12-30T00:06Z on `5591ad2`: `/pricing` HTTP 200. |
+| Checkout API | see 4.12 | 4.12 PASS on `2c6f173` 2026-12-28T16:26:28Z: HTTP 503 `PAID_SIGNUP_CLOSED` |
 | Vercel Production env | **PASS: `PAID_SIGNUP_ENABLED` is absent from Production.** Project tab, all environments: only two entries, both Preview and branch-scoped (`true` on the `release/v1-reconcile-202...` branch, `false` on `release/v1-candidate`). Shared tab: no results | Owner screenshots 2026-12-23 20:45 and 20:46 EST, reviewed in the release chat session (not committed) |
 
 ## 6. Alert receipt
@@ -302,9 +337,10 @@ irreversible step in this pack:
 | 1 | Password sign-in for existing accounts | DEFERRED, not claimed | V1 claims Google sign-up only |
 | 2 | Paid signup | DEFERRED, closed | Later owner decision |
 | 3 | Roundtable, Pipeline, Goals, Teams, Jev, LLM decisions | DEFERRED, gated | Row 4.13 |
-| 4 | Executing a rollback | DEFERRED, target verified but not exercised | Would change production |
+| 4 | Executing a rollback | DEFERRED, rollback target RECHECK NEEDED after #259/#260 | Would change production |
 | 5 | Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
 | 6 | Applying a saved persona to a chat | DEFERRED, not claimed | Owner decision 2026-12-24. Personas can be saved, edited and deleted, but no page can apply one to a chat |
+| 7 | Gemini / Google AI key and third-provider comparison | DEFERRED by owner 2026-12-29 | No Google AI key. 4.3 Google AI portion and the third provider in 4.6 are DEFERRED, not PASS |
 
 Owner sign-off: **Daniel Frydenberg, 2026-12-23** (19:49 America/Toronto, given
 in the release chat session). Recorded wording:
@@ -319,33 +355,41 @@ the V1 verification thread, 2026-12-24T11:00:17Z (06:00 America/Toronto). The
 misleading persona text listed in section 9 was later fixed by PR #257
 (`2c6f173`) and verified live 2026-12-27 and 2026-12-28.
 
+Item 7 was added later: the owner deferred Gemini / Google AI on 2026-12-29
+because no Google AI key was available.
+
 ## 9. Final gate
 
 | V1 claim | Evidence | State |
 | --- | --- | --- |
-| Google sign-up | 4.1, 4.2 | OPEN: 4.2 sign-in PASS 2026-12-28 on `2c6f173`; 4.1 used an account that already existed (billing started at 3/50), so a new sign-up is still unproven |
-| Own keys saved in Settings | 4.3 | OPEN (partial): OpenAI and Claude connected and masked; Google AI key not entered |
-| Streaming and Stop | 4.4, 4.5 | FAIL: 4.4 PASS; 4.5 vendor half FAIL 2026-12-28. See section 4 and section 9 |
-| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN (partial/defect): 2-provider comparison saved; Google AI not configured; Claude re-answered earlier turns |
-| Survives reload | 4.6 | PASS for the 2-provider answers saved on 2026-12-28; 4.6 remains OPEN because Google AI was not in the comparison |
-| Second account cannot see first account data | 4.7, 4.8 | OPEN: 4.7 PASS; 4.8 waiting on account B |
-| Export | 4.9 | PASS 2026-12-28 |
-| Account deletion | 4.10 | OPEN: held until owner reviews screenshots and 4.8 completes |
-| Paid signup closed | section 5, 4.11, 4.12 | PASS 2026-12-28: pricing "Not open yet", 4.11 and 4.12 PASS |
-| Gated features unavailable | section 4 signed-out check, 4.13 | PASS 2026-12-28: signed-in 4.13 returned 404 `FEATURE_UNAVAILABLE` on all 7 routes |
+| Google sign-up | 4.1, 4.2 | OPEN: 4.2 sign-in PASS 2026-12-28 on `2c6f173`; 4.1 on `2c6f173` used an account that already existed (billing started at 3/50), so a new sign-up is still unproven |
+| Own keys saved in Settings | 4.3 | OPENAI+CLAUDE PASS on `2c6f173`; GOOGLE AI DEFERRED by owner 2026-12-29 (no Google AI key) |
+| Streaming and Stop | 4.4, 4.5 | PASS: 4.4 PASS on `2c6f173`; 4.5 FAIL on `2c6f173`, PASS on `2556dac` 2026-12-29 |
+| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN / partial: 2-provider comparison saved on `2c6f173`; Gemini DEFERRED; join PASS on `5591ad2` for empty-stopped-turn only; partial-text stopped-turn join not re-verified |
+| Survives reload | 4.6 | PASS for the 2-provider answers saved on `2c6f173` 2026-12-28; Gemini third provider DEFERRED |
+| Second account cannot see first account data | 4.7, 4.8 | OPEN: 4.7 PASS on `2c6f173`; 4.8 waiting on account B |
+| Export | 4.9 | PASS 2026-12-28 on `2c6f173` |
+| Account deletion | 4.10 | OPEN: held by owner until screenshots are reviewed and 4.8 completes |
+| Paid signup closed | section 5, 4.11, 4.12 | PASS: 4.11 and 4.12 PASS on `2c6f173` 2026-12-28; `/pricing` HTTP 200 on `5591ad2` 2026-12-30 |
+| Gated features unavailable | section 4 signed-out check, 4.13 | PASS 2026-12-28 on `2c6f173`: signed-in 4.13 returned 404 `FEATURE_UNAVAILABLE` on all 7 routes |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
-| Budget ledger closed | section 3 | OPEN: 2026-12-28 run recorded USD 0.01; 2026-12-14 smoke UNKNOWN remains for owner acceptance at final gate review |
-| Rollback target valid and names the operator | section 2 | PASS 2026-12-27T13:23Z: active target `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb` / `871fa5e`, `isRollbackCandidate=true`. `2245951` is no longer a candidate. Rollback to `871fa5e` reverts PR #257. Rollback not executed. `/terms` on the rollback deployment named Daniel Frydenberg 2026-12-28. |
-| Production healthy | section 1, section 2 | PASS 2026-12-27T13:23Z on `2c6f173`, confirmed 2026-12-28T16:29:24Z; repeat after the final merge |
+| Budget ledger closed | section 3 | OPEN pending final sign-off: 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28; later retests recorded; Analytics 30D 2026-12-30 about 00:05Z total $0.02 |
+| Rollback target valid and names the operator | section 2 | RECHECK NEEDED after #259/#260. Last verified candidate `871fa5e` was before those merges. Do not claim a verified current value. |
+| Production healthy | section 1, section 2 | PASS 2026-12-30T00:03:09Z on `5591ad2`, confirmed 2026-12-30T00:06:08Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
-| Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: automated Neon connector lookup on 2026-12-28 could not see the Vercel-managed `multi-llm-prod` org, so `restore-check-20261128` verification remains OPEN for owner check in Vercel Storage, Neon console, or deferral at final gate review |
-| Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | section 10, local/disposable harness 2026-12-27 | OPEN: local harness PASS 2026-12-27 is not production proof; scheduled maintenance recovery bound still has no dated record |
+| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | DEFERRED by owner 2026-12-29 (no Google AI key), not PASS |
+| Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: owner to check `restore-check-20261128` in Vercel Storage or defer |
+| Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | section 10, local/disposable harness 2026-12-27 | OPEN: local harness PASS 2026-12-27 is not production proof; scheduled maintenance recovery bound still has no dated record; owner to check or defer |
 | Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
+| Final owner sign-off | this pack | OPEN: operator Daniel Frydenberg, free-only V1 |
+| Merge PR #247 | GitHub | OPEN: held by owner |
 
 Order set by the owner, 2026-12-24 01:44 EST: signed-in run on production,
 fill this pack, final gate review, owner approval, then merge
-PR #247. The 2026-12-28 signed-in run was on `2c6f173`. The unknown 2026-12-14
-cost is not accepted yet; it is decided at the final gate review.
+PR #247. The 2026-12-28 signed-in rows ran on `2c6f173`. Later retests ran on
+`2556dac` and `5591ad2`. None of those signed-in rows ran on `871fa5e`. The
+2026-12-14 unknown smoke cost was ACCEPTED BY OWNER 2026-12-28, pending final
+sign-off.
 
 Known defect on `871fa5e`, found 2026-12-24: the Analytics cards "Total
 Requests" and "Tokens Generated" always show a hard-coded "+12%" and "+8% from
@@ -363,22 +407,22 @@ More false or misleading text on `871fa5e`, found in the 2026-12-24 review.
   Applying them to a chat is not available yet."
 
 New production defects observed on the 2026-12-28 signed-in run on `2c6f173`:
-- 4.5 Stop does not cancel the backend/vendor stream or persist a partial
-  Stopped state. After reload the full story was saved with no "Stopped"
-  marker. Cause per the Vercel docs: `vercel.json` does not set
-  `supportsCancellation` for `app/api/llm/stream/route.ts`, so the function is
-  never told that the browser left. A fix is prepared and passes local tests,
-  but is not merged; only a repeat of 4.5 on production can close this.
-- 4.6 adding a provider mid-conversation causes it to re-answer prior user
-  turns. Adding Claude on turn 3 caused Claude to answer turns 1 and 2 as
-  well as turn 3. Cause, from the code: `lib/model-history.ts` sends a model
-  every earlier user message, including those it never answered, so it sees
-  several open questions in a row. Not fixed.
-- `/comparison` Model Metrics `est. cost per 1K tokens` displays inflated
+- 4.5 Stop did not cancel the backend/vendor stream or persist a partial
+  Stopped state on `2c6f173`. **RESOLVED by PR #259 (`2556dac`)**: retest
+  2026-12-29 Stop at 22:30:40Z left a partial reply marked Stopped after
+  reload 22:31:17Z.
+- 4.6 adding a provider mid-conversation caused it to re-answer prior user
+  turns. FAIL on `2c6f173` 2026-12-28 and still FAIL on `2556dac`
+  2026-12-29T22:30:51Z: Claude joining on turn 3 re-answered the stopped
+  turn 2 with a full lighthouse story. Fixed in PR #260 (`5591ad2`). Retest
+  on `5591ad2` 2026-12-30 PASS for the empty-stopped-turn case. The
+  partial-text stopped-turn case is NOT yet re-verified on production:
+  OPEN / partial.
+- `/comparison` Model Metrics `est. cost per 1K tokens` displayed inflated
   values (`$0.0334` for `gpt-4o-mini`, `$0.0222` for
   `claude-haiku-4-5-20251001`) versus actual recorded spend.
-  Cause: hard-coded provider rates in `app/comparison/page.tsx`. A fix that uses
-  recorded spend is prepared and passes local tests, but is not merged.
+  **RESOLVED by PR #259 (`2556dac`)**: PASS on `2556dac` with
+  `gpt-4o-mini` $0.000375 and `claude-haiku-4-5-20251001` $0.003000.
 
 V1 is declared only when no row is OPEN and the owner has approved the final
 gate review. Section 8 was signed on 2026-12-23.
