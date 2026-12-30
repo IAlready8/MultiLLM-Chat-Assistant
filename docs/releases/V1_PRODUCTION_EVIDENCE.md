@@ -33,8 +33,8 @@ app's own Settings page by the key owner.
 | Field | Value |
 | --- | --- |
 | Production healthy (current) | **PASS 2026-12-30T00:03:09Z on `5591ad2`.** `/api/health` HTTP 200, `status=healthy`, `coreAvailability=available`, `degradedChecks=[]`, `alertLevel=none`, `shouldPage=false`, DB connected / schema current, rate limit postgres distributed, providers openai/anthropic/googleai. Public pages `/`, `/pricing`, `/terms`, `/privacy`, `/support` and `/.well-known/security.txt` all HTTP 200. Confirmed again 2026-12-30T00:06:08Z on the canonical domain, commit `5591ad2`. Earlier PASS readings on `2c6f173` remain historical. |
-| Rollback target (current) | **RECHECK NEEDED.** Last verified candidate was `871fa5e` / `dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb` on 2026-12-27T13:23Z, before the #259 and #260 merges. Newer production deployments now exist for `2c6f173` and `2556dac`. Do not treat any rollback target as verified until it is re-checked after those merges. Rollback was not executed. |
-| No longer rollback candidates | Historical only: `2245951`, `4b49bee`, `4e6da7d` and `6cca870` were previously reported `isRollbackCandidate=false`. That list is stale after #259/#260 and is not a current verified rollback set. |
+| Rollback target (current) | **PASS 2026-12-30T00:09Z:** `dpl_7K8QvsubirmCDwcsE45oo2mh1pNg`, commit `2556dac` (PR #259). Vercel lists it as a rollback candidate, and its own `/terms` names Daniel Frydenberg (00:09:04Z). Rolling back to it reverts only PR #260 (history for a model that joins mid-chat). Rollback was not executed. Re-check this row after every later merge: Vercel only offers recent production builds. |
+| No longer rollback candidates | `2c6f173` (`dpl_2VVTyTxcdsKrUn3adNzS7uC42NAS`) and `871fa5e` (`dpl_Hn9DzvP7xDk3cd7PXdFDnCCzehXb`): Vercel reports `isRollbackCandidate=false` for both, 2026-12-30T00:09Z. `2245951`, `4b49bee`, `4e6da7d` and `6cca870` were already reported false earlier. |
 | Do not use | `dpl_H43CaSaDUncWRauzPa4UnLDGVpSu` (same commit `7d8aa12`, built 2026-12-12T18:31:45Z, before `LEGAL_ENTITY_NAME` existed). |
 | Caveat | Vercel instant rollback reuses the old build. Server-rendered pages read environment variables at request time, so the legal name should render after rollback, but this has not been executed. After any rollback, check `/terms` and `/privacy` name the operator before treating it as complete. Rollback also returns Claude/Gemini to the pre-#240 model defaults. |
 
@@ -337,7 +337,7 @@ irreversible step in this pack:
 | 1 | Password sign-in for existing accounts | DEFERRED, not claimed | V1 claims Google sign-up only |
 | 2 | Paid signup | DEFERRED, closed | Later owner decision |
 | 3 | Roundtable, Pipeline, Goals, Teams, Jev, LLM decisions | DEFERRED, gated | Row 4.13 |
-| 4 | Executing a rollback | DEFERRED, rollback target RECHECK NEEDED after #259/#260 | Would change production |
+| 4 | Executing a rollback | DEFERRED, target `2556dac` verified 2026-12-30 but not exercised | Would change production |
 | 5 | Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
 | 6 | Applying a saved persona to a chat | DEFERRED, not claimed | Owner decision 2026-12-24. Personas can be saved, edited and deleted, but no page can apply one to a chat |
 | 7 | Gemini / Google AI key and third-provider comparison | DEFERRED by owner 2026-12-29 | No Google AI key. 4.3 Google AI portion and the third provider in 4.6 are DEFERRED, not PASS |
@@ -374,10 +374,10 @@ because no Google AI key was available.
 | Gated features unavailable | section 4 signed-out check, 4.13 | PASS 2026-12-28 on `2c6f173`: signed-in 4.13 returned 404 `FEATURE_UNAVAILABLE` on all 7 routes |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
 | Budget ledger closed | section 3 | OPEN pending final sign-off: 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28; later retests recorded; Analytics 30D 2026-12-30 about 00:05Z total $0.02 |
-| Rollback target valid and names the operator | section 2 | RECHECK NEEDED after #259/#260. Last verified candidate `871fa5e` was before those merges. Do not claim a verified current value. |
+| Rollback target valid and names the operator | section 2 | PASS 2026-12-30T00:09Z: `dpl_7K8QvsubirmCDwcsE45oo2mh1pNg` / `2556dac` is a rollback candidate and its `/terms` names the operator. Rollback not executed. Repeat after the final merge |
 | Production healthy | section 1, section 2 | PASS 2026-12-30T00:03:09Z on `5591ad2`, confirmed 2026-12-30T00:06:08Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
-| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | DEFERRED by owner 2026-12-29 (no Google AI key), not PASS |
+| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | OPEN: recorded as deferred by the owner 2026-12-29 (no Google AI key), but production still offers Google AI (`/api/health` 2026-12-30T00:08Z). The owner's 2026-12-14 rule is that every exposed provider is proven live or switched off. The owner must test it, hide it, or waive that rule |
 | Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: owner to check `restore-check-20261128` in Vercel Storage or defer |
 | Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | section 10, local/disposable harness 2026-12-27 | OPEN: local harness PASS 2026-12-27 is not production proof; scheduled maintenance recovery bound still has no dated record; owner to check or defer |
 | Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
