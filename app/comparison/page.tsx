@@ -7,6 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
 import { apiClient } from '@/lib/api-client'
+import { getAllModels } from '@/lib/model-catalog'
+import { estimateCostPer1kTokens } from '@/lib/model-pricing'
 import type { Conversation, Message } from '@/types/prisma'
 
 type DashboardProviderUsage = {
@@ -19,11 +21,11 @@ type DashboardProviderUsage = {
 
 type DashboardModelMetrics = {
   provider: string
-  factualAccuracy: number
-  creativity: number
-  helpfulness: number
-  coherence: number
-  conciseness: number
+  requests: number
+  errors: number
+  tokens: number
+  avgResponseTime: number
+  successRate: number
 }
 
 type AnalyticsResponse = {
@@ -40,7 +42,7 @@ interface ComparisonModel {
   provider: string
   responseTime: number
   tokensPerSecond: number
-  accuracy: number
+  successRate: number
   cost: number
   usageCount: number
 }
@@ -51,17 +53,24 @@ type ResponseSample = {
   content: string
 }
 
-const COST_PER_1K_TOKENS: Record<string, number> = {
-  openai: 0.03,
-  anthropic: 0.015,
-  'google ai': 0.001,
-  googleai: 0.001,
-  openrouter: 0.01,
-  grok: 0.02,
-  kimi: 0.009,
-}
+const MODEL_PROVIDER = new Map(
+  getAllModels(true).map((model) => [model.id.toLowerCase(), model.provider]),
+)
 
 const normalizeKey = (value: string) => value.toLowerCase().trim()
+
+const providerIdFromLabel = (label: string) => {
+  const key = normalizeKey(label)
+  if (key === 'google ai' || key === 'googleai') return 'googleai'
+  return key.replace(/\s+/g, '')
+}
+
+const costPer1kTokens = (modelOrProvider: string, inferredProvider: string) => {
+  const modelId = modelOrProvider.trim()
+  const provider =
+    MODEL_PROVIDER.get(modelId.toLowerCase()) ?? providerIdFromLabel(inferredProvider)
+  return estimateCostPer1kTokens(provider, MODEL_PROVIDER.has(modelId.toLowerCase()) ? modelId : null)
+}
 
 const inferProviderFromName = (name: string) => {
   const key = normalizeKey(name)
@@ -93,20 +102,20 @@ const buildModelRows = (
       providerLookup.get(normalizeKey(providerName)) ??
       providerLookup.get(normalizeKey(model.provider))
 
-    const usageCount = providerUsage?.requests ?? 0
-    const responseTime = providerUsage?.avgResponseTime ?? 0
-    const avgTokens =
-      providerUsage && providerUsage.requests > 0
-        ? providerUsage.tokens / providerUsage.requests
-        : 0
+    const usageCount = model.requests || providerUsage?.requests || 0
+    const responseTime = model.avgResponseTime || providerUsage?.avgResponseTime || 0
+    const tokens = model.tokens || providerUsage?.tokens || 0
+    const avgTokens = usageCount > 0 ? tokens / usageCount : 0
     const tokensPerSecond =
       responseTime > 0 ? Math.round(avgTokens / (responseTime / 1000)) : 0
-    const providerKey = normalizeKey(providerName)
-    const fallbackCost = COST_PER_1K_TOKENS[providerKey] ?? 0
-    const inferredCost =
-      providerUsage && providerUsage.tokens > 0 && usageCount > 0
-        ? (providerUsage.tokens / 1000) * fallbackCost / usageCount
-        : fallbackCost
+    const inferredCost = costPer1kTokens(model.provider, providerName)
+    const errors = model.errors ?? providerUsage?.errors ?? 0
+    const successRate =
+      typeof model.successRate === 'number'
+        ? model.successRate
+        : usageCount > 0
+          ? round((Math.max(usageCount - errors, 0) / usageCount) * 100, 1)
+          : 0
 
     return {
       id: normalizeKey(model.provider).replace(/\s+/g, '-'),
@@ -114,8 +123,8 @@ const buildModelRows = (
       provider: providerName,
       responseTime,
       tokensPerSecond,
-      accuracy: round(model.factualAccuracy * 20, 1),
-      cost: round(inferredCost, 4),
+      successRate,
+      cost: round(inferredCost, 6),
       usageCount,
     }
   })
@@ -131,9 +140,8 @@ const buildModelRows = (
       provider.avgResponseTime > 0
         ? Math.round(avgTokens / (provider.avgResponseTime / 1000))
         : 0
-    const errorRate = provider.errors / requests
-    const accuracy = round(Math.max(60, 100 - errorRate * 100), 1)
-    const cost = COST_PER_1K_TOKENS[normalizeKey(provider.provider)] ?? 0
+    const successRate = round((Math.max(provider.requests - provider.errors, 0) / requests) * 100, 1)
+    const cost = costPer1kTokens(provider.provider, provider.provider)
 
     return {
       id: normalizeKey(provider.provider).replace(/\s+/g, '-'),
@@ -141,8 +149,8 @@ const buildModelRows = (
       provider: provider.provider,
       responseTime: provider.avgResponseTime,
       tokensPerSecond,
-      accuracy,
-      cost: round(cost, 4),
+      successRate,
+      cost: round(cost, 6),
       usageCount: provider.requests,
     }
   })
@@ -347,14 +355,14 @@ export default function ComparisonPage() {
                   <Progress value={Math.min(100, (model.tokensPerSecond / 200) * 100)} className="h-2" />
 
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Accuracy</span>
-                    <span className="text-sm font-medium">{model.accuracy}%</span>
+                    <span className="text-sm text-muted-foreground">Success rate</span>
+                    <span className="text-sm font-medium">{model.successRate}%</span>
                   </div>
-                  <Progress value={model.accuracy} className="h-2" />
+                  <Progress value={model.successRate} className="h-2" />
 
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Est. Cost per 1K tokens</span>
-                    <span className="text-sm font-medium">${model.cost.toFixed(4)}</span>
+                    <span className="text-sm font-medium">${model.cost.toFixed(6)}</span>
                   </div>
 
                   <div className="flex justify-between pt-2">
@@ -381,7 +389,7 @@ export default function ComparisonPage() {
                     <th className="text-left py-2">Provider</th>
                     <th className="text-left py-2">Response Time</th>
                     <th className="text-left py-2">Tokens/Sec</th>
-                    <th className="text-left py-2">Accuracy</th>
+                    <th className="text-left py-2">Success rate</th>
                     <th className="text-left py-2">Cost (1K tokens)</th>
                   </tr>
                 </thead>
@@ -394,8 +402,8 @@ export default function ComparisonPage() {
                         {model.responseTime > 0 ? `${model.responseTime}ms` : 'N/A'}
                       </td>
                       <td className="py-2">{model.tokensPerSecond}</td>
-                      <td className="py-2">{model.accuracy}%</td>
-                      <td className="py-2">${model.cost.toFixed(4)}</td>
+                      <td className="py-2">{model.successRate}%</td>
+                      <td className="py-2">${model.cost.toFixed(6)}</td>
                     </tr>
                   ))}
                 </tbody>

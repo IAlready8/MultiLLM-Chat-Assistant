@@ -23,11 +23,11 @@ type ProviderUsage = {
 
 type ModelComparison = {
   provider: string
-  factualAccuracy: number
-  creativity: number
-  helpfulness: number
-  coherence: number
-  conciseness: number
+  requests: number
+  errors: number
+  tokens: number
+  avgResponseTime: number
+  successRate: number
 }
 
 type UsageTrend = {
@@ -403,7 +403,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStats.totalRequests.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">+12% from last period</p>
+            <p className="text-xs text-muted-foreground mt-1">Recorded in the selected period</p>
           </CardContent>
         </Card>
         
@@ -414,7 +414,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStats.totalTokens.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">+8% from last period</p>
+            <p className="text-xs text-muted-foreground mt-1">Recorded in the selected period</p>
           </CardContent>
         </Card>
 
@@ -814,33 +814,35 @@ export default function AnalyticsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Model Comparison</CardTitle>
-          <CardDescription>Performance metrics across different LLMs</CardDescription>
+          <CardDescription>Recorded usage for each model in the selected period</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-8">
-            {modelComparisonData.map((model, index) => (
+            {modelComparisonData.map((model) => (
               <div key={model.provider} className="space-y-2">
                 <h4 className="font-medium">{model.provider}</h4>
-                <div className="grid grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
                   <div>
-                    <div className="text-sm text-muted-foreground">Factual Accuracy</div>
-                    <div className="text-lg">{model.factualAccuracy}/5</div>
+                    <div className="text-sm text-muted-foreground">Requests</div>
+                    <div className="text-lg">{model.requests.toLocaleString()}</div>
                   </div>
                   <div>
-                    <div className="text-sm text-muted-foreground">Creativity</div>
-                    <div className="text-lg">{model.creativity}/5</div>
+                    <div className="text-sm text-muted-foreground">Errors</div>
+                    <div className="text-lg">{model.errors.toLocaleString()}</div>
                   </div>
                   <div>
-                    <div className="text-sm text-muted-foreground">Helpfulness</div>
-                    <div className="text-lg">{model.helpfulness}/5</div>
+                    <div className="text-sm text-muted-foreground">Tokens</div>
+                    <div className="text-lg">{model.tokens.toLocaleString()}</div>
                   </div>
                   <div>
-                    <div className="text-sm text-muted-foreground">Coherence</div>
-                    <div className="text-lg">{model.coherence}/5</div>
+                    <div className="text-sm text-muted-foreground">Avg response</div>
+                    <div className="text-lg">
+                      {model.avgResponseTime > 0 ? `${model.avgResponseTime}ms` : 'N/A'}
+                    </div>
                   </div>
                   <div>
-                    <div className="text-sm text-muted-foreground">Conciseness</div>
-                    <div className="text-lg">{model.conciseness}/5</div>
+                    <div className="text-sm text-muted-foreground">Success rate</div>
+                    <div className="text-lg">{model.successRate}%</div>
                   </div>
                 </div>
               </div>

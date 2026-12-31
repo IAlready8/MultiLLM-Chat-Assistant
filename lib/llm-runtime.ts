@@ -112,6 +112,7 @@ export function createCompletionStream(call: Awaited<ReturnType<typeof preparePr
         for await (const chunk of call.adapter.stream(call.request, call.config)) {
           if (disconnected) break
           controller.signal.throwIfAborted()
+          call.request.signal?.throwIfAborted()
           content += chunk
           if (content.length > 1_048_576) throw new LlmRequestError('Provider response exceeded the size limit', 502, 'PROVIDER_RESPONSE_TOO_LARGE')
           if (persistence?.checkpoint && Date.now() - lastCheckpoint >= 2_000) {

@@ -62,6 +62,37 @@ describe('saved response comparison', () => {
     expect(screen.queryByText('Loading responses...')).not.toBeInTheDocument()
   })
 
+  it('shows recorded success rate on model metrics instead of a synthesized accuracy score', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        providerData: [
+          { provider: 'OpenAI', requests: 4, tokens: 800, errors: 1, avgResponseTime: 200 },
+        ],
+        modelComparisonData: [
+          {
+            provider: 'gpt-4o-mini',
+            requests: 4,
+            tokens: 800,
+            errors: 1,
+            avgResponseTime: 200,
+            successRate: 75,
+          },
+        ],
+        meta: { source: 'live' },
+      }),
+    }))
+    mocks.messages.mockResolvedValue(sample('Answer'))
+    const user = await openComparison()
+    await user.click(screen.getByRole('tab', { name: 'Model Metrics' }))
+    expect(await screen.findByRole('heading', { name: 'gpt-4o-mini' })).toBeVisible()
+    expect(screen.getAllByText('Success rate').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('75%').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Accuracy')).not.toBeInTheDocument()
+    expect(screen.getAllByText('$0.000375').length).toBeGreaterThan(0)
+    expect(screen.queryByText('$0.0334')).not.toBeInTheDocument()
+  })
+
   it('retries a failed selected conversation without reloading the page', async () => {
     mocks.messages.mockRejectedValueOnce(new Error('History unavailable')).mockResolvedValue(sample('Recovered answer'))
     const user = await openComparison()

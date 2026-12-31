@@ -224,10 +224,13 @@ try {
     assert.equal((await events(await historian('/api/llm/stream', json({ provider: 'ollama', model: 'qa-fast', history: 'server', conversationId: longConversation.id, requestId: randomUUID(), turnId: clientId, instanceId: 'history-instance', position: 0 })))).at(-1).type, 'done')
   }
   const serverHistoryPrompt = providerPrompts.at(-1)
-  assert.equal(serverHistoryPrompt[0].content, 'History turn 1', 'Server history must start at the oldest persisted turn')
+  // Turn 1 was saved without a generation, so it is dropped rather than sent as
+  // an unanswered user message ahead of later paired turns.
+  assert.equal(serverHistoryPrompt[0].content, 'History turn 2', 'Server history must start at the oldest paired turn')
   assert.equal(serverHistoryPrompt.at(-1).content, 'History turn 6')
-  assert.equal(serverHistoryPrompt.filter(message => message.role === 'user').length, 6)
+  assert.equal(serverHistoryPrompt.filter(message => message.role === 'user').length, 5)
   assert.equal(serverHistoryPrompt.filter(message => message.role === 'assistant' && message.content === 'answer:qa-fast').length, 4)
+  assert.ok(serverHistoryPrompt.every((message, index) => index === 0 || message.role !== 'user' || serverHistoryPrompt[index - 1].role !== 'user'), 'Server history must not send consecutive user messages')
   assert.equal((await historian('/api/llm/stream', json({ provider: 'ollama', model: 'qa-fast', history: 'server', conversationId: longConversation.id, requestId: randomUUID(), turnId: longTurns.at(-1), messages: [{ role: 'user', content: 'stale browser history' }] }))).status, 400)
   const callsBeforeDeniedHistory = providerCalls
   assert.equal((await request('/api/llm/stream', json({ provider: 'ollama', model: 'qa-fast', history: 'server', conversationId: longConversation.id, requestId: randomUUID(), turnId: longTurns.at(-1), position: 0 }))).status, 404)

@@ -30,11 +30,11 @@ const buildLivePayload = (timeframe: Timeframe) => {
     modelComparisonData: [
       {
         provider: modelName,
-        factualAccuracy: 4.6,
-        creativity: 4.1,
-        helpfulness: 4.7,
-        coherence: 4.5,
-        conciseness: 4.2,
+        requests,
+        errors: 1,
+        tokens: requests * 210,
+        avgResponseTime: isDaily ? 240 : 190,
+        successRate: Number((((requests - 1) / requests) * 100).toFixed(1)),
       },
     ],
     usageTrends: [
