@@ -128,6 +128,41 @@ Success 76.9% (3 errors), Avg 6704ms. UI rounds to cents. Estimates use list
 prices. Earlier 00:05Z totals (15 generations, Total Requests 10) are
 superseded by this reading.
 
+### Ledger reconciliation, 2026-12-31
+
+Owner screenshot of "Recorded Spend by Model", 2026-12-31 04:27 EST, reviewed
+in the release chat session (not committed). The selected period is not visible
+in it. All figures equal the 30D reading of 2026-12-30 about 00:25Z, so no
+generation was recorded in between.
+
+| Model | Runs | In / out tokens | Estimate at list price (USD) |
+| --- | --- | --- | --- |
+| `claude-haiku-4-5-20251001` | 4 | 539 / 2,996 | 0.0155 |
+| `gpt-4o-mini` | 12 | 2,225 / 2,428 | 0.0018 |
+| `claude-3-sonnet-20240229` | 2 | 54 / 0 | 0.0002 |
+| `gpt-5.6-sol` | 1 | 27 / 0 | 0.0001 |
+| Total | 19 | 2,845 / 5,424 | **0.0176 (ESTIMATE, not an invoice)** |
+
+- Currency: USD. The app prices tokens in USD (`lib/model-pricing.ts`). In CAD
+  this is under 0.03 at any rate up to 1.50. The exact Bank of Canada rate was
+  not looked up.
+- Attribution: 16 of 19 runs are the recorded tests of 2026-12-28 to
+  2026-12-30 (4 rounds of 3 `gpt-4o-mini` plus 1 Haiku), matching `/billing`
+  3/50 to 19/50.
+- The other 3 runs (Claude 3 Sonnet x2, GPT-5.6 Sol x1) were there before
+  2026-12-28 and have no output, consistent with the 3 failed calls in 4.1.
+  Their dates are not shown, so they are NOT attributed to the 2026-12-14 smoke.
+- 2026-12-14 smoke: still no record. With the assumed bound of USD 0.032, the
+  total stays under USD 0.05, or CAD 0.08, against CAD 2.00.
+- Anthropic console zero (read 2026-12-24): it came before every Haiku run
+  above, so it does not conflict with them. A new console reading for
+  2026-12-28 to 2026-12-30 has not been taken.
+- Missing Gemini: expected. No Google AI key was saved in this account (4.3).
+- **OpenAI call limit EXCEEDED.** The limit was 4 calls and USD 0.05 in total.
+  Recorded: 12 `gpt-4o-mini` calls, 13 with the older GPT-5.6 Sol call, caused by
+  retesting two defects. Cost stayed at about USD 0.002. "Within caps" in the
+  rows above is true for cost only. Needs owner acceptance.
+
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
 
 Registration scope claimed by V1: **Google sign-in only.** Code-verified
@@ -378,7 +413,7 @@ because no Google AI key was available.
 | Paid signup closed | section 5, 4.11, 4.12 | PASS: 4.11 and 4.12 PASS on `2c6f173` 2026-12-28; `/pricing` HTTP 200 on `5591ad2` 2026-12-30 |
 | Gated features unavailable | section 4 signed-out check, 4.13 | PASS 2026-12-28 on `2c6f173`: signed-in 4.13 returned 404 `FEATURE_UNAVAILABLE` on all 7 routes |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
-| Budget ledger closed | section 3 | OPEN pending final sign-off: 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28; later retests recorded; Analytics 30D 2026-12-30 about 00:25Z total $0.02 over 19 generations |
+| Budget ledger closed | section 3, reconciliation 2026-12-31 | OPEN: spend about USD 0.02 estimated, far under CAD 2.00; owner must accept 12 OpenAI test calls against the limit of 4; 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28 |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-30 about 01:08Z, re-verified after #260: `dpl_7K8QvsubirmCDwcsE45oo2mh1pNg` / `2556dac` is a rollback candidate. `/terms` named the operator at 00:09:04Z. Rollback not executed. Repeat after the final merge |
 | Production healthy | section 1, section 2 | PASS 2026-12-30T00:03:09Z on `5591ad2`, confirmed 2026-12-30T00:06:08Z and 2026-12-30T01:08:46Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
