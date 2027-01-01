@@ -380,7 +380,7 @@ irreversible step in this pack:
 | 4 | Executing a rollback | DEFERRED, target `2556dac` re-verified 2026-12-30 about 01:08Z after #260 but not exercised | Would change production |
 | 5 | Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
 | 6 | Applying a saved persona to a chat | DEFERRED, not claimed | Owner decision 2026-12-24. Personas can be saved, edited and deleted, but no page can apply one to a chat |
-| 7 | Gemini / Google AI key and third-provider comparison | DEFERRED by owner 2026-12-29 | No Google AI key. 4.3 Google AI portion and the third provider in 4.6 are DEFERRED, not PASS |
+| 7 | Gemini / Google AI key and third-provider comparison | DEFERRED, not claimed; stays visible and untested, risk accepted by owner 2026-12-31 | No Google AI key. 4.3 Google AI portion and the third provider in 4.6 are DEFERRED, not PASS |
 
 Owner sign-off: **Daniel Frydenberg, 2026-12-23** (19:49 America/Toronto, given
 in the release chat session). Recorded wording:
@@ -396,7 +396,12 @@ misleading persona text listed in section 9 was later fixed by PR #257
 (`2c6f173`) and verified live 2026-12-27 and 2026-12-28.
 
 Item 7 was added later: the owner deferred Gemini / Google AI on 2026-12-29
-because no Google AI key was available.
+because no Google AI key was available. On 2026-12-31 19:42 EST
+(2027-01-01T00:42:08Z) the owner chose "Keep it visible, untested" on a decision
+card in the V1 verification thread. The card text was: "You waive your rule that
+every visible provider is proven. Users may be the first to find a Gemini
+fault." So production keeps offering Google AI, V1 does not claim that it works,
+and the waiver covers Google AI only.
 
 ## 9. Final gate
 
@@ -405,7 +410,7 @@ because no Google AI key was available.
 | Google sign-up | 4.1, 4.2 | OPEN: 4.2 sign-in PASS 2026-12-28 on `2c6f173`; 4.1 on `2c6f173` used an account that already existed (billing started at 3/50), so a new sign-up is still unproven |
 | Own keys saved in Settings | 4.3 | OPENAI+CLAUDE PASS on `2c6f173`; GOOGLE AI DEFERRED by owner 2026-12-29 (no Google AI key) |
 | Streaming and Stop | 4.4, 4.5 | PASS: 4.4 PASS on `2c6f173`; 4.5 FAIL on `2c6f173`, PASS on `2556dac` 2026-12-29, re-confirmed PASS on `5591ad2` 2026-12-30 |
-| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN / partial: 2-provider comparison saved on `2c6f173`; Gemini not PASS; provider-join PASS on `5591ad2` for both empty and partial-text stopped-turn cases |
+| Saved comparison across OpenAI and Anthropic, reopened in `/comparison` | 4.6 | PASS for two providers: saved and reopened on `2c6f173` 2026-12-28; provider-join PASS on `5591ad2` for both empty and partial-text stopped-turn cases. Google AI is not part of this claim (section 8 item 7) |
 | Survives reload | 4.6 | PASS for the 2-provider answers saved on `2c6f173` 2026-12-28; Gemini third provider DEFERRED |
 | Second account cannot see first account data | 4.7, 4.8 | OPEN: 4.7 PASS on `2c6f173`; 4.8 waiting on account B |
 | Export | 4.9 | PASS 2026-12-28 on `2c6f173` |
@@ -417,7 +422,7 @@ because no Google AI key was available.
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-30 about 01:08Z, re-verified after #260: `dpl_7K8QvsubirmCDwcsE45oo2mh1pNg` / `2556dac` is a rollback candidate. `/terms` named the operator at 00:09:04Z. Rollback not executed. Repeat after the final merge |
 | Production healthy | section 1, section 2 | PASS 2026-12-30T00:03:09Z on `5591ad2`, confirmed 2026-12-30T00:06:08Z and 2026-12-30T01:08:46Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
-| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | OPEN: recorded as deferred by the owner 2026-12-29 (no Google AI key), but production still offers Google AI (`/api/health` 2026-12-30T00:08Z). The owner's 2026-12-14 rule is that every exposed provider is proven live or switched off. The owner must test it, hide it, or waive that rule |
+| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | WAIVED by the owner 2026-12-31 19:42 EST: stays visible in production, UNTESTED, not claimed by V1. This is not a PASS |
 | Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: owner to check `restore-check-20261128` in Vercel Storage or defer |
 | Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | section 10, local/disposable harness 2026-12-27 | OPEN: local harness PASS 2026-12-27 is not production proof; scheduled maintenance recovery bound still has no dated record; owner to check or defer |
 | Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
