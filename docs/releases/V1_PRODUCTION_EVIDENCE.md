@@ -161,7 +161,9 @@ generation was recorded in between.
 - **OpenAI call limit EXCEEDED.** The limit was 4 calls and USD 0.05 in total.
   Recorded: 12 `gpt-4o-mini` calls, 13 with the older GPT-5.6 Sol call, caused by
   retesting two defects. Cost stayed at about USD 0.002. "Within caps" in the
-  rows above is true for cost only. Needs owner acceptance.
+  rows above is true for cost only. **ACCEPTED BY OWNER 2027-01-02 00:01 EST**
+  as a one-time exception, cost under cap. The limits stay in force for all
+  later tests, so the remaining Google AI test makes no OpenAI call.
 
 ## 4. Signed-in production run (owner, two throwaway Google identities A and B)
 
@@ -380,7 +382,7 @@ irreversible step in this pack:
 | 4 | Executing a rollback | DEFERRED, target `2556dac` re-verified 2026-12-30 about 01:08Z after #260 but not exercised | Would change production |
 | 5 | Fast outage detection | DEFERRED | GitHub runs the schedule hours apart, see section 6 |
 | 6 | Applying a saved persona to a chat | DEFERRED, not claimed | Owner decision 2026-12-24. Personas can be saved, edited and deleted, but no page can apply one to a chat |
-| 7 | Gemini / Google AI key and third-provider comparison | DEFERRED, not claimed; stays visible and untested, risk accepted by owner 2026-12-31 | No Google AI key. 4.3 Google AI portion and the third provider in 4.6 are DEFERRED, not PASS |
+| 7 | Gemini / Google AI key and third-provider comparison | NO LONGER DEFERRED: owner asked for live validation 2027-01-02 | OPEN until 4.3 and 4.6 pass for Google AI, after PR #262 is live |
 
 Owner sign-off: **Daniel Frydenberg, 2026-12-23** (19:49 America/Toronto, given
 in the release chat session). Recorded wording:
@@ -403,6 +405,16 @@ every visible provider is proven. Users may be the first to find a Gemini
 fault." So production keeps offering Google AI, V1 does not claim that it works,
 and the waiver covers Google AI only.
 
+On 2027-01-02 00:01 EST the owner wrote: "Proceed with account isolation and
+Gemini validation. Do not waive verification requirements". This replaces the
+2026-12-31 waiver, so Google AI is back in scope and OPEN.
+
+Google AI test plan, after PR #262 is live: account A saves a Google AI key,
+then sends one brief in a new chat to Claude Haiku 4.5 and Gemini 3.5
+Flash-Lite only. Two calls, no OpenAI call, worst case under USD 0.032.
+"Connected" in Settings only lists models, so the Gemini reply itself is the
+proof. OpenAI is already proven by 4.4 and the 2026-12-28 comparison.
+
 ## 9. Final gate
 
 | V1 claim | Evidence | State |
@@ -418,11 +430,11 @@ and the waiver covers Google AI only.
 | Paid signup closed | section 5, 4.11, 4.12 | PASS: 4.11 and 4.12 PASS on `2c6f173` 2026-12-28; `/pricing` HTTP 200 on `5591ad2` 2026-12-30 |
 | Gated features unavailable | section 4 signed-out check, 4.13 | PASS 2026-12-28 on `2c6f173`: signed-in 4.13 returned 404 `FEATURE_UNAVAILABLE` on all 7 routes |
 | Alert email reaches a real inbox | section 6 | PASS 2026-12-24: email 01:42:16Z (run #38), then scheduled run #39 green 02:40Z |
-| Budget ledger closed | section 3, reconciliation 2026-12-31 | OPEN: spend about USD 0.02 estimated, far under CAD 2.00; owner must accept 12 OpenAI test calls against the limit of 4; 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28 |
+| Budget ledger closed | section 3, reconciliation 2026-12-31 | OPEN: spend about USD 0.02 estimated, far under CAD 2.00; OpenAI call overage ACCEPTED BY OWNER 2027-01-02 (one time); 2026-12-14 smoke ACCEPTED BY OWNER 2026-12-28. Closes after the Google AI test cost is recorded |
 | Rollback target valid and names the operator | section 2 | PASS 2026-12-30 about 01:08Z, re-verified after #260: `dpl_7K8QvsubirmCDwcsE45oo2mh1pNg` / `2556dac` is a rollback candidate. `/terms` named the operator at 00:09:04Z. Rollback not executed. Repeat after the final merge |
 | Production healthy | section 1, section 2 | PASS 2026-12-30T00:03:09Z on `5591ad2`, confirmed 2026-12-30T00:06:08Z and 2026-12-30T01:08:46Z; repeat after the final merge |
 | Reuse a persona (named in the `V1_LAUNCH_GATES.md` finish line) | section 8 item 6 | DEFERRED by the owner 2026-12-24, not claimed by V1 |
-| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | WAIVED by the owner 2026-12-31 19:42 EST: stays visible in production, UNTESTED, not claimed by V1. This is not a PASS |
+| Gemini / Google AI | 4.3, 4.6, section 8 item 7 | OPEN: the owner asked for live validation 2027-01-02, which replaces the 2026-12-31 waiver. BLOCKED on PR #262: production `5591ad2` rejects the `AQ.` keys Google AI Studio now issues |
 | Database backup and recovery rehearsal (`V1_LAUNCH_GATES.md`) | none in this pack | OPEN: owner to check `restore-check-20261128` in Vercel Storage or defer |
 | Reliability harness and maintenance recovery bound (`V1_LAUNCH_GATES.md`) | section 10, local/disposable harness 2026-12-27 | OPEN: local harness PASS 2026-12-27 is not production proof; scheduled maintenance recovery bound still has no dated record; owner to check or defer |
 | Branch protection on `main` | GitHub API | PASS 2026-12-24: enabled for everyone; required checks Quality Checks, Smoke Tests, Coverage, Security Audit |
