@@ -64,7 +64,19 @@ describe('validateApiKeyFormat', () => {
       ).toBeNull()
     })
 
-    it('rejects keys not starting with AIza', () => {
+    it('accepts Google auth keys starting with AQ.', () => {
+      expect(
+        validateApiKeyFormat('googleai', 'AQ.unit-test-key-not-a-real-credential')
+      ).toBeNull()
+    })
+
+    it('names both accepted prefixes when rejecting a key', () => {
+      const error = validateApiKeyFormat('googleai', 'invalid-key-12345')
+      expect(error).toContain('AIza')
+      expect(error).toContain('AQ.')
+    })
+
+    it('rejects keys with neither Google prefix', () => {
       expect(
         validateApiKeyFormat('googleai', 'bad-key-format-12345')
       ).toContain('AIza')
