@@ -422,7 +422,7 @@ proof. OpenAI is already proven by 4.4 and the 2026-12-28 comparison.
 | Google sign-up | 4.1, 4.2 | OPEN: 4.2 sign-in PASS 2026-12-28 on `2c6f173`; 4.1 on `2c6f173` used an account that already existed (billing started at 3/50), so a new sign-up is still unproven |
 | Own keys saved in Settings | 4.3 | OPENAI+CLAUDE PASS on `2c6f173`; GOOGLE AI DEFERRED by owner 2026-12-29 (no Google AI key) |
 | Streaming and Stop | 4.4, 4.5 | PASS: 4.4 PASS on `2c6f173`; 4.5 FAIL on `2c6f173`, PASS on `2556dac` 2026-12-29, re-confirmed PASS on `5591ad2` 2026-12-30 |
-| Saved comparison across OpenAI and Anthropic, reopened in `/comparison` | 4.6 | PASS for two providers: saved and reopened on `2c6f173` 2026-12-28; provider-join PASS on `5591ad2` for both empty and partial-text stopped-turn cases. Google AI is not part of this claim (section 8 item 7) |
+| Saved comparison across OpenAI, Anthropic and Google AI, reopened in `/comparison` | 4.6 | OPEN for Google AI, in scope again since 2027-01-02 (section 8 item 7). OpenAI and Anthropic PASS: saved and reopened on `2c6f173` 2026-12-28; provider-join PASS on `5591ad2` for both empty and partial-text stopped-turn cases |
 | Survives reload | 4.6 | PASS for the 2-provider answers saved on `2c6f173` 2026-12-28; Gemini third provider DEFERRED |
 | Second account cannot see first account data | 4.7, 4.8 | OPEN: 4.7 PASS on `2c6f173`; 4.8 waiting on account B |
 | Export | 4.9 | PASS 2026-12-28 on `2c6f173` |
