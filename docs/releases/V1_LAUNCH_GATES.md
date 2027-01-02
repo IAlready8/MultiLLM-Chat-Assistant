@@ -8,6 +8,10 @@ export or delete their data. For paid V1, a legitimate CAD 19/month Stripe
 subscription must also grant and remove Pro as advertised. CI, a healthy
 endpoint, and historical sandbox results do not by themselves prove this.
 
+**Scope change, owner decision 2026-12-24:** applying a saved persona to a chat is
+deferred from V1, so "reuse a persona" above and "persona reuse" below are not V1
+conditions. See [the evidence pack](V1_PRODUCTION_EVIDENCE.md), section 8 item 6.
+
 ## Evidence and remaining work
 
 | Gate | Evidence as of December 12, 2026 | Close condition |
