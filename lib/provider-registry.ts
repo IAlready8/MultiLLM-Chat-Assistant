@@ -42,7 +42,7 @@ export const providerRegistry: ProviderMeta[] = [
   {
     id: 'googleai',
     name: 'Google AI',
-    placeholder: 'AIza...',
+    placeholder: 'AQ... or AIza...',
     description: 'Gemini models for fast multimodal and long-context work.',
     requiresApiKey: true,
   },

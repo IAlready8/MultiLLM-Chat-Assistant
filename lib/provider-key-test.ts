@@ -41,9 +41,11 @@ export const validateApiKeyFormat = (
         ? null
         : 'Anthropic keys should start with sk-ant-.'
     case 'googleai':
-      return apiKey.startsWith('AIza')
+      // Google AI Studio has issued auth keys (AQ.) since 2026-05-28. Older
+      // standard keys (AIza) keep their prefix.
+      return apiKey.startsWith('AQ.') || apiKey.startsWith('AIza')
         ? null
-        : 'Google AI keys should start with AIza.'
+        : 'Google AI keys should start with AQ. or AIza.'
     case 'grok':
       return null
     case 'mistral':

@@ -304,7 +304,7 @@ Copy `.env.example` to `.env.local` for local development. **Never commit secret
 | `openai` | OpenAI | `sk-...` |
 | `openrouter` | OpenRouter | `sk-or-v1-...` |
 | `anthropic` | Claude (Anthropic) | `sk-ant-...` |
-| `googleai` | Google AI | `AIza...` |
+| `googleai` | Google AI | `AQ.` or `AIza` |
 | `grok` | Grok (xAI) | `xai-...` |
 
 ## Deployment
